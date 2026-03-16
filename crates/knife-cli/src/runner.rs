@@ -1,0 +1,279 @@
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::{Command, ExitStatus},
+};
+
+use crate::{
+    error::{KnifeError, Result},
+    manifest::PluginManifest,
+    sandbox::{VirtualEnv, ensure_venv, prefixed_path},
+};
+
+#[derive(Debug, Clone)]
+pub struct TemplateContext {
+    pub file_path: PathBuf,
+    pub plugin_dir: PathBuf,
+    pub output_dir: PathBuf,
+}
+
+pub fn run_plugin(plugin_dir: &Path, manifest: &PluginManifest, file_path: &Path) -> Result<ExitStatus> {
+    let input_file = file_path.canonicalize()?;
+    let output_dir = input_file
+        .parent()
+        .ok_or_else(|| KnifeError::InvalidManifest("el archivo de entrada no tiene directorio padre".into()))?
+        .to_path_buf();
+
+    let template_context = TemplateContext {
+        file_path: input_file,
+        plugin_dir: plugin_dir.to_path_buf(),
+        output_dir,
+    };
+
+    let venv = match manifest.environment.environment_type.as_str() {
+        "python" => Some(ensure_venv(plugin_dir)?),
+        other => {
+            return Err(KnifeError::InvalidManifest(format!(
+                "environment.type '{other}' todavía no está soportado"
+            )))
+        }
+    };
+
+    maybe_run_setup(plugin_dir, manifest, venv.as_ref())?;
+    let rendered_command = render_command(&manifest.run.command, &template_context)?;
+    run_direct_command(
+        plugin_dir,
+        &rendered_command,
+        &template_context,
+        venv.as_ref(),
+        "ejecutar plugin",
+    )
+}
+
+pub fn render_command(template: &str, context: &TemplateContext) -> Result<String> {
+    let rendered = template
+        .replace("{{file_path}}", &context.file_path.to_string_lossy())
+        .replace("{{plugin_dir}}", &context.plugin_dir.to_string_lossy())
+        .replace("{{output_dir}}", &context.output_dir.to_string_lossy());
+
+    if rendered.contains("{{") || rendered.contains("}}") {
+        return Err(KnifeError::UnresolvedTemplate(rendered));
+    }
+
+    Ok(rendered)
+}
+
+fn maybe_run_setup(plugin_dir: &Path, manifest: &PluginManifest, venv: Option<&VirtualEnv>) -> Result<()> {
+    let Some(setup_command) = manifest.environment.setup_command.as_deref() else {
+        return Ok(());
+    };
+
+    if setup_command.trim().is_empty() {
+        return Ok(());
+    }
+
+    let Some(venv) = venv else {
+        return Ok(());
+    };
+
+    let marker = venv.setup_marker();
+    if marker.exists() {
+        return Ok(());
+    }
+
+    if let Some(parent) = marker.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    let status = run_shell_command(
+        plugin_dir,
+        setup_command,
+        &TemplateContext {
+            file_path: plugin_dir.to_path_buf(),
+            plugin_dir: plugin_dir.to_path_buf(),
+            output_dir: plugin_dir.to_path_buf(),
+        },
+        Some(venv),
+        "instalar dependencias del plugin",
+    )?;
+
+    if !status.success() {
+        return Err(KnifeError::CommandFailed {
+            context: "instalar dependencias del plugin".into(),
+            code: status.code(),
+        });
+    }
+
+    fs::write(marker, setup_command.as_bytes())?;
+    Ok(())
+}
+
+fn run_shell_command(
+    working_dir: &Path,
+    command: &str,
+    context: &TemplateContext,
+    venv: Option<&VirtualEnv>,
+    action_label: &str,
+) -> Result<ExitStatus> {
+    let mut process = if cfg!(windows) {
+        let mut cmd = Command::new("cmd");
+        cmd.arg("/C").arg(command);
+        cmd
+    } else {
+        let mut cmd = Command::new("sh");
+        cmd.arg("-lc").arg(command);
+        cmd
+    };
+
+    process.current_dir(working_dir);
+    process.env("KNIFE_FILE_PATH", &context.file_path);
+    process.env("KNIFE_PLUGIN_DIR", &context.plugin_dir);
+    process.env("KNIFE_OUTPUT_DIR", &context.output_dir);
+
+    if let Some(venv) = venv {
+        process.env("VIRTUAL_ENV", &venv.root_dir);
+        process.env("PATH", prefixed_path(&venv.scripts_dir)?);
+        process.env("KNIFE_VENV_PYTHON", venv.python_path());
+        process.env("KNIFE_VENV_PIP", venv.pip_path());
+    }
+
+    let status = process.status()?;
+    if !status.success() {
+        return Err(KnifeError::CommandFailed {
+            context: action_label.into(),
+            code: status.code(),
+        });
+    }
+
+    Ok(status)
+}
+
+fn run_direct_command(
+    working_dir: &Path,
+    command: &str,
+    context: &TemplateContext,
+    venv: Option<&VirtualEnv>,
+    action_label: &str,
+) -> Result<ExitStatus> {
+    let command_parts = split_command(command)?;
+    let (program, arguments) = command_parts
+        .split_first()
+        .ok_or_else(|| KnifeError::InvalidManifest("el comando renderizado quedó vacío".into()))?;
+
+    let mut process = if program.eq_ignore_ascii_case("python") {
+        if let Some(venv) = venv {
+            Command::new(venv.python_path())
+        } else {
+            Command::new(program)
+        }
+    } else {
+        Command::new(program)
+    };
+
+    process.args(arguments);
+    process.current_dir(working_dir);
+    process.env("KNIFE_FILE_PATH", &context.file_path);
+    process.env("KNIFE_PLUGIN_DIR", &context.plugin_dir);
+    process.env("KNIFE_OUTPUT_DIR", &context.output_dir);
+
+    if let Some(venv) = venv {
+        process.env("VIRTUAL_ENV", &venv.root_dir);
+        process.env("PATH", prefixed_path(&venv.scripts_dir)?);
+        process.env("KNIFE_VENV_PYTHON", venv.python_path());
+        process.env("KNIFE_VENV_PIP", venv.pip_path());
+    }
+
+    let status = process.status()?;
+    if !status.success() {
+        return Err(KnifeError::CommandFailed {
+            context: action_label.into(),
+            code: status.code(),
+        });
+    }
+
+    Ok(status)
+}
+
+fn split_command(command: &str) -> Result<Vec<String>> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut in_quotes = false;
+
+    for character in command.chars() {
+        match character {
+            '"' => in_quotes = !in_quotes,
+            ' ' | '\t' if !in_quotes => {
+                if !current.is_empty() {
+                    parts.push(std::mem::take(&mut current));
+                }
+            }
+            _ => current.push(character),
+        }
+    }
+
+    if in_quotes {
+        return Err(KnifeError::InvalidManifest(
+            "el comando del plugin tiene comillas desbalanceadas".into(),
+        ));
+    }
+
+    if !current.is_empty() {
+        parts.push(current);
+    }
+
+    if parts.is_empty() {
+        return Err(KnifeError::InvalidManifest(
+            "el comando del plugin no puede estar vacío".into(),
+        ));
+    }
+
+    Ok(parts)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::{TemplateContext, render_command, split_command};
+
+    #[test]
+    fn expands_supported_placeholders() {
+        let context = TemplateContext {
+            file_path: PathBuf::from(r"C:\input files\demo.txt"),
+            plugin_dir: PathBuf::from(r"D:\plugins\echo"),
+            output_dir: PathBuf::from(r"C:\input files"),
+        };
+
+        let rendered = render_command(
+            r#"python main.py "{{file_path}}" --plugin "{{plugin_dir}}" --out "{{output_dir}}""#,
+            &context,
+        )
+        .expect("template should render");
+
+        assert!(rendered.contains(r#"C:\input files\demo.txt"#));
+        assert!(rendered.contains(r#"D:\plugins\echo"#));
+        assert!(rendered.contains(r#"C:\input files"#));
+    }
+
+    #[test]
+    fn rejects_unknown_placeholders() {
+        let context = TemplateContext {
+            file_path: PathBuf::from("input.txt"),
+            plugin_dir: PathBuf::from("plugin"),
+            output_dir: PathBuf::from("."),
+        };
+
+        assert!(render_command("python main.py {{unknown}}", &context).is_err());
+    }
+
+    #[test]
+    fn splits_quoted_command_arguments() {
+        let parts = split_command(r#"python main.py "C:\demo path\file.txt" --flag"#)
+            .expect("command should split");
+
+        assert_eq!(parts[0], "python");
+        assert_eq!(parts[1], "main.py");
+        assert_eq!(parts[2], r"C:\demo path\file.txt");
+        assert_eq!(parts[3], "--flag");
+    }
+}

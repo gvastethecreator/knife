@@ -1,0 +1,12 @@
+{
+    "model": "bria_fibo_edit_rmbg",
+    "device": "auto",
+    "output_suffix": "_nobg",
+    "num_inference_steps": 10,
+    "guidance_scale": 1.0,
+    "process_res": 1024,
+    "refine_foreground": true,
+    "launch_host": "127.0.0.1",
+    "launch_port": 7860,
+    "share": false
+}

@@ -1,0 +1,7 @@
+{
+  "input": "\\\\?\\D:\\DEV\\knife\\.tmp-run-2\\sample.txt",
+  "plugin": "com.knife.echo",
+  "size_bytes": 12,
+  "extension": ".txt",
+  "output": "\\\\?\\D:\\DEV\\knife\\.tmp-run-2\\sample_knife.json"
+}

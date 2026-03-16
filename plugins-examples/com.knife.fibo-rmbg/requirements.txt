@@ -1,0 +1,11 @@
+accelerate
+ben2 @ git+https://github.com/PramaLLC/BEN2.git
+diffusers
+gradio
+huggingface_hub
+kornia
+pillow
+safetensors
+torch
+torchvision
+transformers

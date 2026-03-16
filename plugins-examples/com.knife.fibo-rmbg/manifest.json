@@ -1,0 +1,25 @@
+{
+    "id": "com.knife.fibo-rmbg",
+    "name": "Remover Fondo (Suite RMBG)",
+    "version": "0.1.0",
+    "author": "Knife",
+    "description": "Remueve el fondo con varios modelos RMBG y permite uso CLI o GUI con configuración persistente.",
+    "context_menu": {
+        "target": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/bmp",
+            "image/tiff"
+        ],
+        "label": "🪄 Knife: Remover Fondo (Suite RMBG)",
+        "icon": null
+    },
+    "environment": {
+        "type": "python",
+        "setup_command": "pip install -r requirements.txt"
+    },
+    "run": {
+        "command": "python main.py \"{{file_path}}\""
+    }
+}

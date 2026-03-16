@@ -1,0 +1,22 @@
+{
+    "id": "com.knife.echo",
+    "name": "Echo Metadata",
+    "version": "0.1.0",
+    "author": "Knife",
+    "description": "Genera un archivo JSON liviano a partir del archivo seleccionado para validar el flujo del MVP.",
+    "context_menu": {
+        "target": [
+            "text/plain",
+            "image/png",
+            "image/jpeg"
+        ],
+        "label": "🪄 Knife: Echo Metadata",
+        "icon": null
+    },
+    "environment": {
+        "type": "python"
+    },
+    "run": {
+        "command": "python main.py \"{{file_path}}\""
+    }
+}
