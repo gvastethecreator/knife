@@ -1,0 +1,633 @@
+use std::{
+  fs,
+  io,
+  path::{Path, PathBuf},
+  process::Command,
+  sync::Mutex,
+  time::Duration,
+};
+
+use knife_cli::{
+  error::KnifeError,
+  load_manifest,
+  manifest::PluginManifest,
+  runner::{self, PluginEvent},
+  windows_registry,
+};
+use serde::Serialize;
+use tempfile::tempdir;
+use thiserror::Error;
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Size, WebviewWindow};
+use walkdir::WalkDir;
+use zip::ZipArchive;
+
+const OVERLAY_WINDOW_LABEL: &str = "overlay";
+const MAIN_WINDOW_LABEL: &str = "main";
+
+#[derive(Debug)]
+pub struct AppState {
+  repo_root: PathBuf,
+  plugins_root: PathBuf,
+  cli_path: PathBuf,
+  install_lock: Mutex<()>,
+  overlay_launch: Option<OverlayLaunch>,
+}
+
+impl AppState {
+  pub fn new() -> Self {
+    let overlay_launch = OverlayLaunch::from_args(std::env::args_os().skip(1).collect());
+    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+      .join("..")
+      .join("..")
+      .canonicalize()
+      .unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")));
+    let plugins_root = std::env::var_os("KNIFE_PLUGINS_DIR")
+      .map(PathBuf::from)
+      .unwrap_or_else(|| repo_root.join("plugins"));
+    let cli_path = repo_root.join("target").join("debug").join(if cfg!(windows) {
+      "knife-cli.exe"
+    } else {
+      "knife-cli"
+    });
+
+    Self {
+      repo_root,
+      plugins_root,
+      cli_path,
+      install_lock: Mutex::new(()),
+      overlay_launch,
+    }
+  }
+
+  pub fn overlay_launch(&self) -> Option<OverlayLaunch> {
+    self.overlay_launch.clone()
+  }
+}
+
+#[derive(Debug, Clone)]
+pub struct OverlayLaunch {
+  plugin_id: String,
+  file_path: PathBuf,
+}
+
+impl OverlayLaunch {
+  fn from_args(args: Vec<std::ffi::OsString>) -> Option<Self> {
+    let mut iter = args.into_iter();
+    let mode = iter.next()?;
+    if mode != std::ffi::OsStr::new("--overlay-run") {
+      return None;
+    }
+
+    let plugin_id = iter.next()?.to_string_lossy().to_string();
+    let file_path = PathBuf::from(iter.next()?);
+
+    Some(Self { plugin_id, file_path })
+  }
+}
+
+#[derive(Debug, Error)]
+enum HubError {
+  #[error("plugin no encontrado: {0}")]
+  PluginMissing(String),
+  #[error("la fuente no existe: {0}")]
+  SourceMissing(String),
+  #[error("el plugin ya existe: {0}")]
+  PluginAlreadyExists(String),
+  #[error("no se encontró manifest.json dentro del plugin o del ZIP")]
+  ManifestNotFound,
+  #[error("no se encontró knife-cli en {0}")]
+  CliMissing(String),
+  #[error("falló la operación del Hub: {0}")]
+  Generic(String),
+  #[error(transparent)]
+  Io(#[from] io::Error),
+  #[error(transparent)]
+  Json(#[from] serde_json::Error),
+  #[error(transparent)]
+  Knife(#[from] KnifeError),
+  #[error(transparent)]
+  Zip(#[from] zip::result::ZipError),
+}
+
+type HubResult<T> = Result<T, HubError>;
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginSummary {
+  id: String,
+  name: String,
+  version: String,
+  description: Option<String>,
+  environment_type: String,
+  targets: Vec<String>,
+  path: String,
+  has_gui: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OperationResult {
+  title: String,
+  message: String,
+  details: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HubContext {
+  plugins_root: String,
+  cli_path: String,
+  plugin_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverlayPayload {
+  phase: String,
+  plugin_id: String,
+  file_path: String,
+  progress: u8,
+  status: String,
+  detail: Option<String>,
+  output_path: Option<String>,
+}
+
+#[tauri::command]
+pub fn close_overlay(app: AppHandle) -> Result<(), String> {
+  if let Some(window) = app.get_webview_window(OVERLAY_WINDOW_LABEL) {
+    window.hide().map_err(|error| error.to_string())?;
+  }
+  app.exit(0);
+  Ok(())
+}
+
+pub fn configure_windows(app: &tauri::App) -> Result<(), String> {
+  let state = app.state::<AppState>();
+  let main = app
+    .get_webview_window(MAIN_WINDOW_LABEL)
+    .ok_or_else(|| "no se encontró la ventana principal".to_string())?;
+  let overlay = app
+    .get_webview_window(OVERLAY_WINDOW_LABEL)
+    .ok_or_else(|| "no se encontró la ventana overlay".to_string())?;
+
+  if state.overlay_launch().is_some() {
+    main.hide().map_err(|error| error.to_string())?;
+    place_overlay_window(&overlay).map_err(|error| error.to_string())?;
+    overlay.show().map_err(|error| error.to_string())?;
+  } else {
+    overlay.hide().map_err(|error| error.to_string())?;
+    main.show().map_err(|error| error.to_string())?;
+    main.set_focus().map_err(|error| error.to_string())?;
+  }
+
+  Ok(())
+}
+
+pub fn launch_overlay_if_requested(app: AppHandle) {
+  let Some(request) = app.state::<AppState>().overlay_launch() else {
+    return;
+  };
+
+  tauri::async_runtime::spawn(async move {
+    tauri::async_runtime::spawn_blocking(move || {
+      std::thread::sleep(Duration::from_millis(250));
+      run_overlay_execution(app, request);
+    });
+  });
+}
+
+#[tauri::command]
+pub fn get_hub_context(state: tauri::State<'_, AppState>) -> Result<HubContext, String> {
+  let plugin_count = installed_plugin_dirs(&state.plugins_root)
+    .map_err(|error| error.to_string())?
+    .len();
+
+  Ok(HubContext {
+    plugins_root: state.plugins_root.display().to_string(),
+    cli_path: state.cli_path.display().to_string(),
+    plugin_count,
+  })
+}
+
+#[tauri::command]
+pub fn list_installed_plugins(state: tauri::State<'_, AppState>) -> Result<Vec<PluginSummary>, String> {
+  let mut plugins = Vec::new();
+
+  for plugin_dir in installed_plugin_dirs(&state.plugins_root).map_err(|error| error.to_string())? {
+    let manifest = load_manifest(&plugin_dir).map_err(|error| error.to_string())?;
+    plugins.push(summary_from_manifest(&plugin_dir, manifest));
+  }
+
+  plugins.sort_by(|a, b| a.name.cmp(&b.name));
+  Ok(plugins)
+}
+
+#[tauri::command]
+pub fn install_plugin(source_path: String, state: tauri::State<'_, AppState>) -> Result<OperationResult, String> {
+  let _guard = state.install_lock.lock().map_err(|error| error.to_string())?;
+  install_plugin_impl(&state, Path::new(&source_path)).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn uninstall_plugin(plugin_id: String, state: tauri::State<'_, AppState>) -> Result<OperationResult, String> {
+  let _guard = state.install_lock.lock().map_err(|error| error.to_string())?;
+  uninstall_plugin_impl(&state, &plugin_id).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn register_plugin_context_menu(plugin_id: String, state: tauri::State<'_, AppState>) -> Result<OperationResult, String> {
+  let plugin_dir = state.plugins_root.join(&plugin_id);
+  let manifest = load_manifest(&plugin_dir).map_err(|error| error.to_string())?;
+  ensure_cli_exists(&state.cli_path).map_err(|error| error.to_string())?;
+  let entries = windows_registry::register_context_menu(&manifest, &state.cli_path)
+    .map_err(|error| error.to_string())?;
+
+  Ok(OperationResult {
+    title: format!("Registro actualizado · {}", manifest.name),
+    message: "El menú contextual fue registrado correctamente.".into(),
+    details: entries
+      .into_iter()
+      .map(|entry| format!("{} => {}", entry.key_path, entry.command))
+      .collect(),
+  })
+}
+
+#[tauri::command]
+pub fn unregister_plugin_context_menu(plugin_id: String, state: tauri::State<'_, AppState>) -> Result<OperationResult, String> {
+  let plugin_dir = state.plugins_root.join(&plugin_id);
+  let manifest = load_manifest(&plugin_dir).map_err(|error| error.to_string())?;
+  let removed = windows_registry::unregister_context_menu(&manifest).map_err(|error| error.to_string())?;
+
+  Ok(OperationResult {
+    title: format!("Menú eliminado · {}", manifest.name),
+    message: "Se limpiaron las entradas del registro para este plugin.".into(),
+    details: removed,
+  })
+}
+
+#[tauri::command]
+pub fn launch_plugin_gui(plugin_id: String, state: tauri::State<'_, AppState>) -> Result<OperationResult, String> {
+  let plugin_dir = state.plugins_root.join(&plugin_id);
+  if !plugin_dir.exists() {
+    return Err(HubError::PluginMissing(plugin_id).to_string());
+  }
+
+  let launch_bat = plugin_dir.join("launch_gui.bat");
+  let launch_py = plugin_dir.join("gui.py");
+  let shared_runner = state
+    .repo_root
+    .join("plugins")
+    .join("_shared")
+    .join("tool_plugin_app.py");
+
+  if launch_bat.exists() {
+    Command::new("cmd")
+      .args(["/C", "start", "", &launch_bat.display().to_string()])
+      .current_dir(&plugin_dir)
+      .spawn()
+      .map_err(|error| HubError::Io(error).to_string())?;
+  } else if launch_py.exists() {
+    Command::new("python")
+      .arg(launch_py)
+      .current_dir(&plugin_dir)
+      .spawn()
+      .map_err(|error| HubError::Io(error).to_string())?;
+  } else if shared_runner.exists() {
+    Command::new("python")
+      .arg(shared_runner)
+      .arg("--plugin-dir")
+      .arg(&plugin_dir)
+      .current_dir(&plugin_dir)
+      .spawn()
+      .map_err(|error| HubError::Io(error).to_string())?;
+  } else {
+    return Err(HubError::Generic("El plugin no tiene GUI disponible todavía.".into()).to_string());
+  }
+
+  Ok(OperationResult {
+    title: format!("GUI lanzada · {}", plugin_id),
+    message: "Se abrió la interfaz del plugin en una ventana o navegador local.".into(),
+    details: vec![plugin_dir.display().to_string()],
+  })
+}
+
+fn run_overlay_execution(app: AppHandle, request: OverlayLaunch) {
+  let state = app.state::<AppState>();
+  let plugin_dir = state.plugins_root.join(&request.plugin_id);
+
+  emit_overlay(
+    &app,
+    OverlayPayload {
+      phase: "starting".into(),
+      plugin_id: request.plugin_id.clone(),
+      file_path: request.file_path.display().to_string(),
+      progress: 4,
+      status: "Preparando ejecución…".into(),
+      detail: Some(plugin_dir.display().to_string()),
+      output_path: None,
+    },
+  );
+
+  let result = (|| -> Result<(), String> {
+    let manifest = load_manifest(&plugin_dir).map_err(|error| error.to_string())?;
+    let mut progress = 8u8;
+    let mut status = format!("Ejecutando {}", manifest.name);
+
+    emit_overlay(
+      &app,
+      OverlayPayload {
+        phase: "running".into(),
+        plugin_id: request.plugin_id.clone(),
+        file_path: request.file_path.display().to_string(),
+        progress,
+        status: status.clone(),
+        detail: manifest.description.clone(),
+        output_path: None,
+      },
+    );
+
+    let mut success_output: Option<String> = None;
+    runner::run_plugin_with_observer(&plugin_dir, &manifest, &request.file_path, |event| {
+      let should_emit_follow_up = !matches!(&event, PluginEvent::Success(_) | PluginEvent::Error(_));
+
+      match event {
+        PluginEvent::Progress(value) => progress = value.max(progress),
+        PluginEvent::Status(next_status) => status = next_status,
+        PluginEvent::Success(path) => {
+          progress = 100;
+          success_output = Some(path.clone());
+          status = "Proceso completado".into();
+          emit_overlay(
+            &app,
+            OverlayPayload {
+              phase: "success".into(),
+              plugin_id: request.plugin_id.clone(),
+              file_path: request.file_path.display().to_string(),
+              progress,
+              status: "Listo".into(),
+              detail: Some("El plugin terminó correctamente.".into()),
+              output_path: Some(path),
+            },
+          );
+        }
+        PluginEvent::Error(message) => emit_overlay(
+          &app,
+          OverlayPayload {
+            phase: "error".into(),
+            plugin_id: request.plugin_id.clone(),
+            file_path: request.file_path.display().to_string(),
+            progress,
+            status: "Error ejecutando plugin".into(),
+            detail: Some(message),
+            output_path: None,
+          },
+        ),
+        PluginEvent::Stdout(line) | PluginEvent::Stderr(line) => emit_overlay(
+          &app,
+          OverlayPayload {
+            phase: "running".into(),
+            plugin_id: request.plugin_id.clone(),
+            file_path: request.file_path.display().to_string(),
+            progress,
+            status: status.clone(),
+            detail: Some(line),
+            output_path: success_output.clone(),
+          },
+        ),
+      }
+
+      if should_emit_follow_up {
+        emit_overlay(
+          &app,
+          OverlayPayload {
+            phase: "running".into(),
+            plugin_id: request.plugin_id.clone(),
+            file_path: request.file_path.display().to_string(),
+            progress,
+            status: status.clone(),
+            detail: None,
+            output_path: success_output.clone(),
+          },
+        );
+      }
+    })
+    .map_err(|error| error.to_string())?;
+
+    if success_output.is_none() {
+      emit_overlay(
+        &app,
+        OverlayPayload {
+          phase: "success".into(),
+          plugin_id: request.plugin_id.clone(),
+          file_path: request.file_path.display().to_string(),
+          progress: 100,
+          status: "Listo".into(),
+          detail: Some("El plugin terminó correctamente.".into()),
+          output_path: None,
+        },
+      );
+    }
+
+    Ok(())
+  })();
+
+  if let Err(error) = result {
+    emit_overlay(
+      &app,
+      OverlayPayload {
+        phase: "error".into(),
+        plugin_id: request.plugin_id,
+        file_path: request.file_path.display().to_string(),
+        progress: 100,
+        status: "Falló la ejecución".into(),
+        detail: Some(error),
+        output_path: None,
+      },
+    );
+  }
+}
+
+fn emit_overlay(app: &AppHandle, payload: OverlayPayload) {
+  if let Some(window) = app.get_webview_window(OVERLAY_WINDOW_LABEL) {
+    let _ = window.emit("knife://overlay", payload);
+  }
+}
+
+fn place_overlay_window(window: &WebviewWindow) -> tauri::Result<()> {
+  let width = 420.0;
+  let height = 160.0;
+  window.set_size(Size::Logical(tauri::LogicalSize::new(width, height)))?;
+
+  if let Some(monitor) = window.current_monitor()? {
+    let screen = monitor.size();
+    let origin = monitor.position();
+    let margin_x = 24;
+    let margin_y = 48;
+    let x = origin.x + screen.width as i32 - width as i32 - margin_x;
+    let y = origin.y + screen.height as i32 - height as i32 - margin_y;
+    window.set_position(PhysicalPosition::new(x, y))?;
+  }
+
+  Ok(())
+}
+
+fn install_plugin_impl(state: &AppState, source_path: &Path) -> HubResult<OperationResult> {
+  if !source_path.exists() {
+    return Err(HubError::SourceMissing(source_path.display().to_string()));
+  }
+
+  let temp = tempdir()?;
+  let extracted_root = if source_path.is_dir() {
+    source_path.to_path_buf()
+  } else {
+    extract_zip(source_path, temp.path())?
+  };
+
+  let manifest_path = find_manifest_path(&extracted_root)?.ok_or(HubError::ManifestNotFound)?;
+  let plugin_dir = manifest_path.parent().ok_or(HubError::ManifestNotFound)?.to_path_buf();
+  let manifest = load_manifest(&plugin_dir)?;
+  let install_dir = state.plugins_root.join(&manifest.id);
+
+  if install_dir.exists() {
+    return Err(HubError::PluginAlreadyExists(manifest.id));
+  }
+
+  copy_dir_recursive(&plugin_dir, &install_dir)?;
+  let mut details = vec![format!("Plugin copiado a {}", install_dir.display())];
+
+  if state.cli_path.exists() {
+    if let Ok(entries) = windows_registry::register_context_menu(&manifest, &state.cli_path) {
+      details.extend(entries.into_iter().map(|entry| format!("Registrado {}", entry.key_path)));
+    }
+  }
+
+  Ok(OperationResult {
+    title: format!("Plugin instalado · {}", manifest.name),
+    message: "El plugin quedó disponible en el Hub y en la carpeta plugins.".into(),
+    details,
+  })
+}
+
+fn uninstall_plugin_impl(state: &AppState, plugin_id: &str) -> HubResult<OperationResult> {
+  let plugin_dir = state.plugins_root.join(plugin_id);
+  if !plugin_dir.exists() {
+    return Err(HubError::PluginMissing(plugin_id.into()));
+  }
+
+  let manifest = load_manifest(&plugin_dir)?;
+  let mut details = Vec::new();
+
+  if let Ok(paths) = windows_registry::unregister_context_menu(&manifest) {
+    details.extend(paths.into_iter().map(|path| format!("Registro limpiado: {}", path)));
+  }
+
+  fs::remove_dir_all(&plugin_dir)?;
+  details.push(format!("Directorio eliminado: {}", plugin_dir.display()));
+
+  Ok(OperationResult {
+    title: format!("Plugin eliminado · {}", manifest.name),
+    message: "El plugin se desinstaló y se limpiaron sus rastros principales.".into(),
+    details,
+  })
+}
+
+fn installed_plugin_dirs(plugins_root: &Path) -> HubResult<Vec<PathBuf>> {
+  let mut dirs = Vec::new();
+  for entry in fs::read_dir(plugins_root)? {
+    let entry = entry?;
+    let path = entry.path();
+    if !entry.file_type()?.is_dir() {
+      continue;
+    }
+    if path.file_name().and_then(|value| value.to_str()).map(|value| value.starts_with('_')).unwrap_or(false) {
+      continue;
+    }
+    if path.join("manifest.json").exists() {
+      dirs.push(path);
+    }
+  }
+  Ok(dirs)
+}
+
+fn summary_from_manifest(plugin_dir: &Path, manifest: PluginManifest) -> PluginSummary {
+  PluginSummary {
+    id: manifest.id,
+    name: manifest.name,
+    version: manifest.version,
+    description: manifest.description,
+    environment_type: manifest.environment.environment_type,
+    targets: manifest.context_menu.target,
+    path: plugin_dir.display().to_string(),
+    has_gui: plugin_dir.join("launch_gui.bat").exists() || plugin_dir.join("gui.py").exists(),
+  }
+}
+
+fn ensure_cli_exists(cli_path: &Path) -> HubResult<()> {
+  if cli_path.exists() {
+    Ok(())
+  } else {
+    Err(HubError::CliMissing(cli_path.display().to_string()))
+  }
+}
+
+fn extract_zip(source_path: &Path, destination: &Path) -> HubResult<PathBuf> {
+  let file = fs::File::open(source_path)?;
+  let mut archive = ZipArchive::new(file)?;
+  for index in 0..archive.len() {
+    let mut zipped = archive.by_index(index)?;
+    let outpath = destination.join(zipped.mangled_name());
+    if zipped.name().ends_with('/') {
+      fs::create_dir_all(&outpath)?;
+    } else {
+      if let Some(parent) = outpath.parent() {
+        fs::create_dir_all(parent)?;
+      }
+      let mut outfile = fs::File::create(&outpath)?;
+      io::copy(&mut zipped, &mut outfile)?;
+    }
+  }
+  Ok(destination.to_path_buf())
+}
+
+fn find_manifest_path(root: &Path) -> HubResult<Option<PathBuf>> {
+  for entry in WalkDir::new(root).min_depth(1).max_depth(4) {
+    let entry = entry.map_err(|error| HubError::Generic(error.to_string()))?;
+    if entry.file_type().is_file() && entry.file_name() == "manifest.json" {
+      return Ok(Some(entry.path().to_path_buf()));
+    }
+  }
+  Ok(None)
+}
+
+fn copy_dir_recursive(source: &Path, target: &Path) -> HubResult<()> {
+  fs::create_dir_all(target)?;
+  for entry in WalkDir::new(source) {
+    let entry = entry.map_err(|error| HubError::Generic(error.to_string()))?;
+    let path = entry.path();
+    let relative = path.strip_prefix(source).map_err(|error| HubError::Generic(error.to_string()))?;
+    if relative.as_os_str().is_empty() {
+      continue;
+    }
+    if should_ignore(relative) {
+      continue;
+    }
+
+    let destination = target.join(relative);
+    if entry.file_type().is_dir() {
+      fs::create_dir_all(&destination)?;
+    } else {
+      if let Some(parent) = destination.parent() {
+        fs::create_dir_all(parent)?;
+      }
+      fs::copy(path, &destination)?;
+    }
+  }
+  Ok(())
+}
+
+fn should_ignore(relative: &Path) -> bool {
+  relative.components().any(|component| {
+    let value = component.as_os_str().to_string_lossy();
+    matches!(value.as_ref(), ".venv" | "__pycache__" | ".git" | "target" | "node_modules")
+  })
+}

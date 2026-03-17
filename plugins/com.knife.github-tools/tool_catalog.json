@@ -1,0 +1,15 @@
+{
+    "title": "Knife GitHub Tools",
+    "description": "Automatizaciones para clonar y gestionar repositorios desde GUI.",
+    "tools": [
+        {
+            "key": "clone-org-repos",
+            "label": "Clone Org Repos",
+            "script": "tools/clone-this.py",
+            "description": "Clona en lote los repositorios de una organización o usuario GitHub.",
+            "default_args": "--org YOUR_ORG --dest repos",
+            "recommended_mode": "captured",
+            "example_args": "--org microsoft --dest repos --protocol https --workers 8"
+        }
+    ]
+}

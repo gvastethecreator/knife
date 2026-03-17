@@ -2,6 +2,7 @@ pub mod error;
 pub mod manifest;
 pub mod runner;
 pub mod sandbox;
+pub mod windows_registry;
 
 use std::{
     env,
@@ -16,7 +17,7 @@ pub fn default_plugins_root() -> Result<PathBuf> {
         return Ok(PathBuf::from(path));
     }
 
-    Ok(env::current_dir()?.join("plugins-examples"))
+    Ok(env::current_dir()?.join("plugins"))
 }
 
 pub fn resolve_plugin_dir(plugins_root: &Path, plugin_id: &str) -> Result<PathBuf> {

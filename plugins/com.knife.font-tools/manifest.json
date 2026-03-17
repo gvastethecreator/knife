@@ -1,0 +1,21 @@
+{
+    "id": "com.knife.font-tools",
+    "name": "Font Tools",
+    "version": "0.1.0",
+    "author": "Knife",
+    "description": "Organización y deduplicación guiada de tipografías con interfaz visual.",
+    "context_menu": {
+        "target": [
+            "application/octet-stream"
+        ],
+        "label": "🔤 Knife: Font Tools",
+        "icon": null
+    },
+    "environment": {
+        "type": "python",
+        "setup_command": "pip install -r requirements.txt"
+    },
+    "run": {
+        "command": "python ..\\_shared\\tool_plugin_app.py --plugin-dir \"{{plugin_dir}}\" --selected-file \"{{file_path}}\""
+    }
+}

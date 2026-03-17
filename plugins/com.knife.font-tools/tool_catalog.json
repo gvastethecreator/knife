@@ -1,0 +1,15 @@
+{
+    "title": "Knife Font Tools",
+    "description": "Organización de fuentes con deduplicación, renombrado y generación de índice.",
+    "tools": [
+        {
+            "key": "organize-fonts-index",
+            "label": "Organize Fonts Index",
+            "script": "tools/organize_fonts_index.py",
+            "description": "Pipeline guiado para dedupe, mejor versión y renombrado de tipografías.",
+            "default_args": "--src \"{{input_path}}\"",
+            "recommended_mode": "terminal",
+            "example_args": "--src \"D:\\Fonts\" --dst \"D:\\Fonts-Organized\""
+        }
+    ]
+}

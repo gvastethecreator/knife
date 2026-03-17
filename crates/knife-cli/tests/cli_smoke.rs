@@ -25,7 +25,7 @@ fn cli_runs_python_fixture_and_writes_output() {
     let plugin_source = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
-        .join("plugins-examples")
+        .join("plugins")
         .join("com.knife.echo");
     let plugin_target = plugins_root.join("com.knife.echo");
 

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/knife-cli"]
+members = ["crates/knife-cli", "hub/src-tauri"]
 resolver = "2"
 
 [workspace.package]

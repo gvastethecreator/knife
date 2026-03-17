@@ -1,0 +1,32 @@
+{
+    "title": "Knife File Organizers",
+    "description": "Herramientas para renombrar, clasificar y reorganizar archivos y directorios.",
+    "tools": [
+        {
+            "key": "rename-directories",
+            "label": "Rename Directories",
+            "script": "tools/organizer-RenameDirectories.py",
+            "description": "Capitaliza y normaliza nombres de subdirectorios.",
+            "default_args": "\"{{input_path}}\"",
+            "recommended_mode": "captured",
+            "example_args": "\"D:\\mi-carpeta\""
+        },
+        {
+            "key": "rename-files",
+            "label": "Rename Files",
+            "script": "tools/organizer-RenameFiles.py",
+            "description": "Renombra archivos capitalizando palabras y evitando colisiones.",
+            "default_args": "\"{{input_path}}\"",
+            "recommended_mode": "captured"
+        },
+        {
+            "key": "search-sort",
+            "label": "Search & Sort",
+            "script": "tools/organizer-SearchSort.py",
+            "description": "Clasifica archivos por palabras clave. Recomendado abrir en terminal por su flujo interactivo.",
+            "default_args": "",
+            "recommended_mode": "terminal",
+            "notes": "Si quieres usarlo sin prompts, pasa argumentos manuales según el script original."
+        }
+    ]
+}

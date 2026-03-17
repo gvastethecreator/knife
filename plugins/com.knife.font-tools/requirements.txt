@@ -1,0 +1,5 @@
+fonttools
+gradio
+InquirerPy
+rich
+tqdm

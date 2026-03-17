@@ -1,0 +1,10 @@
+colorama
+gradio
+inquirer
+piexif
+pillow
+prompt_toolkit
+pypng
+send2trash
+termcolor
+tqdm

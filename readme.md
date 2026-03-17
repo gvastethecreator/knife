@@ -1,4 +1,4 @@
-Knife 🔪
+# Knife 🔪
 
 Knife es una herramienta de escritorio minimalista que funciona como una "navaja suiza" directamente en el menú contextual de tu sistema operativo (click derecho).
 
@@ -35,3 +35,36 @@ Arquitectura del Sistema
 Sistema de Plugins
 
 Roadmap de Desarrollo
+
+## Estado actual del MVP
+
+- `knife-cli` en Rust ya ejecuta plugins desde `plugins/`
+- existen plugins reales con GUI local reutilizable
+- `hub/` contiene el primer scaffold funcional de **Knife Hub** con **Tauri + React + Tailwind**
+
+## Cómo correr el Hub en desarrollo
+
+Desde `d:\DEV\knife\hub`:
+
+```bash
+npm install
+npm run build
+npm run tauri dev
+```
+
+### Qué hace ya el Hub
+
+- lista plugins instalados
+- instala plugins desde carpeta o `.zip`
+- desinstala plugins
+- registra y elimina entradas del menú contextual
+- lanza la GUI de plugins que la tengan
+- muestra un overlay flotante con progreso en tiempo real cuando `knife-cli` encuentra el binario `knife-hub`
+- dispara notificaciones nativas al terminar una ejecución pesada
+
+## Flujo actual de UX del Hito 4
+
+- `knife-cli run` intenta abrir `knife-hub` en modo overlay si existe como binario hermano
+- el Hub crea una ventana transparente tipo “pill” en la esquina inferior derecha
+- el runner streamea `stdout/stderr` del plugin y convierte líneas `KNIFE_*` en progreso visual
+- al terminar, el overlay muestra éxito/error, envía una notificación nativa y se cierra solo

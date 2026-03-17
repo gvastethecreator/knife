@@ -1,0 +1,38 @@
+{
+    "title": "Knife Text Tools",
+    "description": "Manipulación de tags, captions y archivos TXT.",
+    "tools": [
+        {
+            "key": "tagmerger-addtag",
+            "label": "Tag Merger Add Tag",
+            "script": "tools/tagmerger-addtag.py",
+            "description": "Añade un tag después de la primera coma en archivos TXT.",
+            "default_args": "\"{{input_path}}\" NUEVO_TAG",
+            "recommended_mode": "captured"
+        },
+        {
+            "key": "tagmerger-blip2",
+            "label": "Tag Merger BLIP2",
+            "script": "tools/tagmerger-blip2.py",
+            "description": "Fusiona captions BLIP2 con TXT existentes.",
+            "default_args": "",
+            "recommended_mode": "terminal"
+        },
+        {
+            "key": "txt100",
+            "label": "TXT100",
+            "script": "tools/txt100.py",
+            "description": "Divide archivos TXT en chunks con interfaz TUI.",
+            "default_args": "",
+            "recommended_mode": "terminal"
+        },
+        {
+            "key": "wdtag",
+            "label": "WDTag",
+            "script": "tools/wdtag.py",
+            "description": "Unifica múltiples TXT en uno solo eliminando duplicados.",
+            "default_args": "",
+            "recommended_mode": "terminal"
+        }
+    ]
+}

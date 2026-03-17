@@ -1,0 +1,24 @@
+{
+    "title": "Knife Windows Tools",
+    "description": "Registro y helpers para el menú contextual de Knife en Windows.",
+    "tools": [
+        {
+            "key": "register-context-menu",
+            "label": "Register Context Menu",
+            "script": "tools/register-context-menu.bat",
+            "command_type": "batch",
+            "description": "Registra el plugin indicado en el menú contextual de Windows.",
+            "default_args": "com.knife.fibo-rmbg",
+            "recommended_mode": "terminal"
+        },
+        {
+            "key": "unregister-context-menu",
+            "label": "Unregister Context Menu",
+            "script": "tools/unregister-context-menu.bat",
+            "command_type": "batch",
+            "description": "Elimina el plugin indicado del menú contextual de Windows.",
+            "default_args": "com.knife.fibo-rmbg",
+            "recommended_mode": "terminal"
+        }
+    ]
+}

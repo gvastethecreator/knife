@@ -1,0 +1,15 @@
+{
+    "title": "Knife Social Tools",
+    "description": "Verificación de disponibilidad de handles en múltiples plataformas.",
+    "tools": [
+        {
+            "key": "users-checker",
+            "label": "Users Checker",
+            "script": "tools/users.py",
+            "description": "Comprueba disponibilidad de usernames en X, Instagram, GitHub, YouTube y TikTok.",
+            "default_args": "--output availability.csv",
+            "recommended_mode": "captured",
+            "example_args": "--file handles.txt --subset 20"
+        }
+    ]
+}

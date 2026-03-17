@@ -1,0 +1,8 @@
+{
+    "python_command": "python",
+    "default_working_directory": "",
+    "default_terminal_mode": false,
+    "launch_host": "127.0.0.1",
+    "launch_port": 7868,
+    "share": false
+}

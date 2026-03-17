@@ -1,7 +1,10 @@
 use std::{
     fs,
+    io::{BufRead, BufReader},
     path::{Path, PathBuf},
-    process::{Command, ExitStatus},
+    process::{Command, ExitStatus, Stdio},
+    sync::mpsc,
+    thread,
 };
 
 use crate::{
@@ -15,9 +18,33 @@ pub struct TemplateContext {
     pub file_path: PathBuf,
     pub plugin_dir: PathBuf,
     pub output_dir: PathBuf,
+    pub file_name: String,
+    pub file_stem: String,
+}
+
+#[derive(Debug, Clone)]
+pub enum PluginEvent {
+    Progress(u8),
+    Status(String),
+    Success(String),
+    Error(String),
+    Stdout(String),
+    Stderr(String),
 }
 
 pub fn run_plugin(plugin_dir: &Path, manifest: &PluginManifest, file_path: &Path) -> Result<ExitStatus> {
+    run_plugin_with_observer(plugin_dir, manifest, file_path, |_event| {})
+}
+
+pub fn run_plugin_with_observer<F>(
+    plugin_dir: &Path,
+    manifest: &PluginManifest,
+    file_path: &Path,
+    mut observer: F,
+) -> Result<ExitStatus>
+where
+    F: FnMut(PluginEvent),
+{
     let input_file = file_path.canonicalize()?;
     let output_dir = input_file
         .parent()
@@ -28,10 +55,19 @@ pub fn run_plugin(plugin_dir: &Path, manifest: &PluginManifest, file_path: &Path
         file_path: input_file,
         plugin_dir: plugin_dir.to_path_buf(),
         output_dir,
+        file_name: file_path
+            .file_name()
+            .map(|value| value.to_string_lossy().to_string())
+            .ok_or_else(|| KnifeError::InvalidManifest("el archivo de entrada no tiene nombre válido".into()))?,
+        file_stem: file_path
+            .file_stem()
+            .map(|value| value.to_string_lossy().to_string())
+            .ok_or_else(|| KnifeError::InvalidManifest("el archivo de entrada no tiene stem válido".into()))?,
     };
 
     let venv = match manifest.environment.environment_type.as_str() {
         "python" => Some(ensure_venv(plugin_dir)?),
+        "system" => None,
         other => {
             return Err(KnifeError::InvalidManifest(format!(
                 "environment.type '{other}' todavía no está soportado"
@@ -47,6 +83,7 @@ pub fn run_plugin(plugin_dir: &Path, manifest: &PluginManifest, file_path: &Path
         &template_context,
         venv.as_ref(),
         "ejecutar plugin",
+        Some(&mut observer),
     )
 }
 
@@ -54,7 +91,9 @@ pub fn render_command(template: &str, context: &TemplateContext) -> Result<Strin
     let rendered = template
         .replace("{{file_path}}", &context.file_path.to_string_lossy())
         .replace("{{plugin_dir}}", &context.plugin_dir.to_string_lossy())
-        .replace("{{output_dir}}", &context.output_dir.to_string_lossy());
+        .replace("{{output_dir}}", &context.output_dir.to_string_lossy())
+        .replace("{{file_name}}", &context.file_name)
+        .replace("{{file_stem}}", &context.file_stem);
 
     if rendered.contains("{{") || rendered.contains("}}") {
         return Err(KnifeError::UnresolvedTemplate(rendered));
@@ -92,9 +131,18 @@ fn maybe_run_setup(plugin_dir: &Path, manifest: &PluginManifest, venv: Option<&V
             file_path: plugin_dir.to_path_buf(),
             plugin_dir: plugin_dir.to_path_buf(),
             output_dir: plugin_dir.to_path_buf(),
+            file_name: plugin_dir
+                .file_name()
+                .map(|value| value.to_string_lossy().to_string())
+                .unwrap_or_else(|| "plugin".into()),
+            file_stem: plugin_dir
+                .file_name()
+                .map(|value| value.to_string_lossy().to_string())
+                .unwrap_or_else(|| "plugin".into()),
         },
         Some(venv),
         "instalar dependencias del plugin",
+        None,
     )?;
 
     if !status.success() {
@@ -114,6 +162,7 @@ fn run_shell_command(
     context: &TemplateContext,
     venv: Option<&VirtualEnv>,
     action_label: &str,
+    observer: Option<&mut dyn FnMut(PluginEvent)>,
 ) -> Result<ExitStatus> {
     let mut process = if cfg!(windows) {
         let mut cmd = Command::new("cmd");
@@ -129,6 +178,8 @@ fn run_shell_command(
     process.env("KNIFE_FILE_PATH", &context.file_path);
     process.env("KNIFE_PLUGIN_DIR", &context.plugin_dir);
     process.env("KNIFE_OUTPUT_DIR", &context.output_dir);
+    process.env("KNIFE_FILE_NAME", &context.file_name);
+    process.env("KNIFE_FILE_STEM", &context.file_stem);
 
     if let Some(venv) = venv {
         process.env("VIRTUAL_ENV", &venv.root_dir);
@@ -137,15 +188,7 @@ fn run_shell_command(
         process.env("KNIFE_VENV_PIP", venv.pip_path());
     }
 
-    let status = process.status()?;
-    if !status.success() {
-        return Err(KnifeError::CommandFailed {
-            context: action_label.into(),
-            code: status.code(),
-        });
-    }
-
-    Ok(status)
+    execute_process(process, action_label, observer)
 }
 
 fn run_direct_command(
@@ -154,6 +197,7 @@ fn run_direct_command(
     context: &TemplateContext,
     venv: Option<&VirtualEnv>,
     action_label: &str,
+    observer: Option<&mut dyn FnMut(PluginEvent)>,
 ) -> Result<ExitStatus> {
     let command_parts = split_command(command)?;
     let (program, arguments) = command_parts
@@ -175,6 +219,8 @@ fn run_direct_command(
     process.env("KNIFE_FILE_PATH", &context.file_path);
     process.env("KNIFE_PLUGIN_DIR", &context.plugin_dir);
     process.env("KNIFE_OUTPUT_DIR", &context.output_dir);
+    process.env("KNIFE_FILE_NAME", &context.file_name);
+    process.env("KNIFE_FILE_STEM", &context.file_stem);
 
     if let Some(venv) = venv {
         process.env("VIRTUAL_ENV", &venv.root_dir);
@@ -183,8 +229,82 @@ fn run_direct_command(
         process.env("KNIFE_VENV_PIP", venv.pip_path());
     }
 
-    let status = process.status()?;
+    execute_process(process, action_label, observer)
+}
+
+fn execute_process(
+    mut process: Command,
+    action_label: &str,
+    mut observer: Option<&mut dyn FnMut(PluginEvent)>,
+) -> Result<ExitStatus> {
+    process.stdout(Stdio::piped());
+    process.stderr(Stdio::piped());
+
+    let mut child = process.spawn()?;
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let (tx, rx) = mpsc::channel();
+
+    if let Some(stdout) = stdout {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            let reader = BufReader::new(stdout);
+            for line in reader.lines() {
+                match line {
+                    Ok(line) => {
+                        let _ = tx.send((false, line));
+                    }
+                    Err(error) => {
+                        let _ = tx.send((true, format!("[knife-cli] error leyendo stdout: {error}")));
+                        break;
+                    }
+                }
+            }
+        });
+    }
+
+    if let Some(stderr) = stderr {
+        let tx = tx.clone();
+        thread::spawn(move || {
+            let reader = BufReader::new(stderr);
+            for line in reader.lines() {
+                match line {
+                    Ok(line) => {
+                        let _ = tx.send((true, line));
+                    }
+                    Err(error) => {
+                        let _ = tx.send((true, format!("[knife-cli] error leyendo stderr: {error}")));
+                        break;
+                    }
+                }
+            }
+        });
+    }
+
+    drop(tx);
+
+    for (is_stderr, line) in rx {
+        if is_stderr {
+            eprintln!("{line}");
+        } else {
+            println!("{line}");
+        }
+
+        if let Some(event) = parse_plugin_event(&line, is_stderr) {
+            if let Some(ref mut emit) = observer {
+                emit(event);
+            }
+        }
+    }
+
+    let status = child.wait()?;
     if !status.success() {
+        if let Some(ref mut emit) = observer {
+            emit(PluginEvent::Error(format!(
+                "El proceso terminó con código {:?}",
+                status.code()
+            )));
+        }
         return Err(KnifeError::CommandFailed {
             context: action_label.into(),
             code: status.code(),
@@ -192,6 +312,31 @@ fn run_direct_command(
     }
 
     Ok(status)
+}
+
+fn parse_plugin_event(line: &str, is_stderr: bool) -> Option<PluginEvent> {
+    let trimmed = line.trim();
+    if let Some(value) = trimmed.strip_prefix("KNIFE_PROGRESS:") {
+        let progress = value.trim().parse::<u8>().ok()?.min(100);
+        return Some(PluginEvent::Progress(progress));
+    }
+    if let Some(value) = trimmed.strip_prefix("KNIFE_STATUS:") {
+        return Some(PluginEvent::Status(value.trim().to_string()));
+    }
+    if let Some(value) = trimmed.strip_prefix("KNIFE_SUCCESS:") {
+        return Some(PluginEvent::Success(value.trim().to_string()));
+    }
+    if let Some(value) = trimmed.strip_prefix("KNIFE_ERROR:") {
+        return Some(PluginEvent::Error(value.trim().to_string()));
+    }
+
+    if is_stderr {
+        Some(PluginEvent::Stderr(trimmed.to_string()))
+    } else if !trimmed.is_empty() {
+        Some(PluginEvent::Stdout(trimmed.to_string()))
+    } else {
+        None
+    }
 }
 
 fn split_command(command: &str) -> Result<Vec<String>> {
@@ -242,10 +387,12 @@ mod tests {
             file_path: PathBuf::from(r"C:\input files\demo.txt"),
             plugin_dir: PathBuf::from(r"D:\plugins\echo"),
             output_dir: PathBuf::from(r"C:\input files"),
+            file_name: "demo.txt".into(),
+            file_stem: "demo".into(),
         };
 
         let rendered = render_command(
-            r#"python main.py "{{file_path}}" --plugin "{{plugin_dir}}" --out "{{output_dir}}""#,
+            r#"python main.py "{{file_path}}" --plugin "{{plugin_dir}}" --out "{{output_dir}}" --stem "{{file_stem}}""#,
             &context,
         )
         .expect("template should render");
@@ -253,6 +400,7 @@ mod tests {
         assert!(rendered.contains(r#"C:\input files\demo.txt"#));
         assert!(rendered.contains(r#"D:\plugins\echo"#));
         assert!(rendered.contains(r#"C:\input files"#));
+        assert!(rendered.contains(r#"demo"#));
     }
 
     #[test]
@@ -261,6 +409,8 @@ mod tests {
             file_path: PathBuf::from("input.txt"),
             plugin_dir: PathBuf::from("plugin"),
             output_dir: PathBuf::from("."),
+            file_name: "input.txt".into(),
+            file_stem: "input".into(),
         };
 
         assert!(render_command("python main.py {{unknown}}", &context).is_err());

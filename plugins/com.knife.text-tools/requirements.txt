@@ -1,0 +1,5 @@
+colorama
+gradio
+rich
+termcolor
+tqdm

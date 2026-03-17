@@ -1,0 +1,23 @@
+{
+    "id": "com.knife.vdj-tools",
+    "name": "VDJ Tools",
+    "version": "0.1.0",
+    "author": "Knife",
+    "description": "Utilidades VirtualDJ con GUI para stems y flujos relacionados.",
+    "context_menu": {
+        "target": [
+            "audio/mpeg",
+            "audio/x-wav",
+            "application/octet-stream"
+        ],
+        "label": "🎧 Knife: VDJ Tools",
+        "icon": null
+    },
+    "environment": {
+        "type": "python",
+        "setup_command": "pip install -r requirements.txt"
+    },
+    "run": {
+        "command": "python ..\\_shared\\tool_plugin_app.py --plugin-dir \"{{plugin_dir}}\" --selected-file \"{{file_path}}\""
+    }
+}

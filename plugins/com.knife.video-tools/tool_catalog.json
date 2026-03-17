@@ -1,0 +1,54 @@
+{
+    "title": "Knife Video Tools",
+    "description": "Extracción de frames, análisis de aspect ratio, blanco y negro y procesado de loops.",
+    "tools": [
+        {
+            "key": "media-extractframe",
+            "label": "Media Extract Frame",
+            "script": "tools/media-extractframe.py",
+            "description": "Extrae frames aleatorios de videos MP4 o GIF.",
+            "default_args": "\"{{input_path}}\"",
+            "recommended_mode": "captured"
+        },
+        {
+            "key": "mp4-aspect-ratio-organizer",
+            "label": "Aspect Ratio Organizer",
+            "script": "tools/mp4-aspect-ratio-organizer.py",
+            "description": "Organiza videos por aspect ratio.",
+            "default_args": "\"{{input_path}}\"",
+            "recommended_mode": "captured"
+        },
+        {
+            "key": "mp4-aspect-ratio",
+            "label": "Aspect Ratio",
+            "script": "tools/mp4-aspect-ratio.py",
+            "description": "Versión gemela para organización por aspect ratio.",
+            "default_args": "\"{{input_path}}\"",
+            "recommended_mode": "captured"
+        },
+        {
+            "key": "mp4-bw-organizer",
+            "label": "BW Organizer",
+            "script": "tools/mp4-bw-organizer.py",
+            "description": "Detecta videos B/N o color y etiqueta nombres.",
+            "default_args": "",
+            "recommended_mode": "terminal"
+        },
+        {
+            "key": "mp4-loop30-procesor2",
+            "label": "Loop30 Processor 2",
+            "script": "tools/mp4-loop30-procesor2.py",
+            "description": "Procesa loops de video hacia duraciones objetivo.",
+            "default_args": "",
+            "recommended_mode": "terminal"
+        },
+        {
+            "key": "mp4-loops30-processor",
+            "label": "Loop30 Processor",
+            "script": "tools/mp4-loops30-processor.py",
+            "description": "Versión alternativa del procesador de loops de 30 segundos.",
+            "default_args": "",
+            "recommended_mode": "terminal"
+        }
+    ]
+}

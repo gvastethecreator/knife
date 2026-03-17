@@ -1,0 +1,38 @@
+{
+    "title": "Knife Image Tools",
+    "description": "Conversión, análisis, renombrado y organización de imágenes.",
+    "tools": [
+        {
+            "key": "heic-converter",
+            "label": "HEIC Converter",
+            "script": "tools/heic-converter.py",
+            "description": "Convierte recursivamente archivos HEIC a JPG.",
+            "default_args": "\"{{input_path}}\"",
+            "recommended_mode": "captured"
+        },
+        {
+            "key": "image-investigator",
+            "label": "Image Investigator",
+            "script": "tools/image-investigator.py",
+            "description": "Analiza imágenes y clasifica PNG por metadata. Recomendado abrir en terminal por su flujo interactivo.",
+            "default_args": "",
+            "recommended_mode": "terminal"
+        },
+        {
+            "key": "image-renamer",
+            "label": "Image Renamer",
+            "script": "tools/image-renamer.py",
+            "description": "Renombra imágenes masivamente usando metadata.",
+            "default_args": "",
+            "recommended_mode": "terminal"
+        },
+        {
+            "key": "image-sorter",
+            "label": "Image Sorter",
+            "script": "tools/image-sorter.py",
+            "description": "Organiza imágenes por fecha y granularidad temporal.",
+            "default_args": "",
+            "recommended_mode": "terminal"
+        }
+    ]
+}

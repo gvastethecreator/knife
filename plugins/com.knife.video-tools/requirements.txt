@@ -1,0 +1,6 @@
+colorama
+gradio
+moviepy
+opencv-python
+termcolor
+tqdm

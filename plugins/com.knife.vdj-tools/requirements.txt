@@ -1,0 +1,4 @@
+gradio
+send2trash
+termcolor
+tqdm

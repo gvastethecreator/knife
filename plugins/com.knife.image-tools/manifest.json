@@ -1,0 +1,24 @@
+{
+    "id": "com.knife.image-tools",
+    "name": "Image Tools",
+    "version": "0.1.0",
+    "author": "Knife",
+    "description": "Suite de herramientas de imagen con GUI para conversión, investigación, renombrado y ordenación.",
+    "context_menu": {
+        "target": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/heic"
+        ],
+        "label": "🖼️ Knife: Image Tools",
+        "icon": null
+    },
+    "environment": {
+        "type": "python",
+        "setup_command": "pip install -r requirements.txt"
+    },
+    "run": {
+        "command": "python ..\\_shared\\tool_plugin_app.py --plugin-dir \"{{plugin_dir}}\" --selected-file \"{{file_path}}\""
+    }
+}

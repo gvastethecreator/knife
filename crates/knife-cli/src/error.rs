@@ -22,6 +22,9 @@ pub enum KnifeError {
     #[error("no se encontró una instalación válida de Python en PATH")]
     PythonNotFound,
 
+    #[error("esta operación solo está soportada en Windows")]
+    WindowsOnlyOperation,
+
     #[error("falló el comando para {context} con código {code:?}")]
     CommandFailed { context: String, code: Option<i32> },
 

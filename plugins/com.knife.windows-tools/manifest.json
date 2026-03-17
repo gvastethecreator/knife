@@ -1,0 +1,21 @@
+{
+    "id": "com.knife.windows-tools",
+    "name": "Windows Tools",
+    "version": "0.1.0",
+    "author": "Knife",
+    "description": "Utilidades de Windows para registro y helpers de integración del menú contextual.",
+    "context_menu": {
+        "target": [
+            "application/octet-stream"
+        ],
+        "label": "🪟 Knife: Windows Tools",
+        "icon": null
+    },
+    "environment": {
+        "type": "python",
+        "setup_command": "pip install -r requirements.txt"
+    },
+    "run": {
+        "command": "python ..\\_shared\\tool_plugin_app.py --plugin-dir \"{{plugin_dir}}\" --selected-file \"{{file_path}}\""
+    }
+}
