@@ -36,6 +36,7 @@ fn cli_runs_python_fixture_and_writes_output() {
 
     let binary = env!("CARGO_BIN_EXE_knife-cli");
     let status = std::process::Command::new(binary)
+        .env("KNIFE_DISABLE_HUB_OVERLAY", "1")
         .arg("run")
         .arg("com.knife.echo")
         .arg(&input_file)

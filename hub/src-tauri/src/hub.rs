@@ -12,6 +12,7 @@ use knife_cli::{
   load_manifest,
   manifest::PluginManifest,
   runner::{self, PluginEvent},
+  sandbox::{self, VirtualEnv},
   windows_registry,
 };
 use serde::Serialize;
@@ -272,6 +273,9 @@ pub fn launch_plugin_gui(plugin_id: String, state: tauri::State<'_, AppState>) -
     return Err(HubError::PluginMissing(plugin_id).to_string());
   }
 
+  let manifest = load_manifest(&plugin_dir).map_err(|error| error.to_string())?;
+  let gui_venv = prepare_gui_environment(&plugin_dir, &manifest).map_err(|error| error.to_string())?;
+
   let launch_bat = plugin_dir.join("launch_gui.bat");
   let launch_py = plugin_dir.join("gui.py");
   let shared_runner = state
@@ -281,25 +285,20 @@ pub fn launch_plugin_gui(plugin_id: String, state: tauri::State<'_, AppState>) -
     .join("tool_plugin_app.py");
 
   if launch_bat.exists() {
-    Command::new("cmd")
-      .args(["/C", "start", "", &launch_bat.display().to_string()])
-      .current_dir(&plugin_dir)
-      .spawn()
-      .map_err(|error| HubError::Io(error).to_string())?;
+    let mut command = Command::new("cmd");
+    command.args(["/C", "start", "", &launch_bat.display().to_string()]);
+    apply_gui_environment(&mut command, &plugin_dir, gui_venv.as_ref()).map_err(|error| error.to_string())?;
+    command.spawn().map_err(|error| HubError::Io(error).to_string())?;
   } else if launch_py.exists() {
-    Command::new("python")
-      .arg(launch_py)
-      .current_dir(&plugin_dir)
-      .spawn()
-      .map_err(|error| HubError::Io(error).to_string())?;
+    spawn_python_gui(&plugin_dir, &launch_py, gui_venv.as_ref()).map_err(|error| error.to_string())?;
   } else if shared_runner.exists() {
-    Command::new("python")
+    let mut command = python_command(gui_venv.as_ref()).map_err(|error| error.to_string())?;
+    command
       .arg(shared_runner)
       .arg("--plugin-dir")
-      .arg(&plugin_dir)
-      .current_dir(&plugin_dir)
-      .spawn()
-      .map_err(|error| HubError::Io(error).to_string())?;
+      .arg(&plugin_dir);
+    apply_gui_environment(&mut command, &plugin_dir, gui_venv.as_ref()).map_err(|error| error.to_string())?;
+    command.spawn().map_err(|error| HubError::Io(error).to_string())?;
   } else {
     return Err(HubError::Generic("El plugin no tiene GUI disponible todavía.".into()).to_string());
   }
@@ -309,6 +308,98 @@ pub fn launch_plugin_gui(plugin_id: String, state: tauri::State<'_, AppState>) -
     message: "Se abrió la interfaz del plugin en una ventana o navegador local.".into(),
     details: vec![plugin_dir.display().to_string()],
   })
+}
+
+fn prepare_gui_environment(plugin_dir: &Path, manifest: &PluginManifest) -> HubResult<Option<VirtualEnv>> {
+  let has_requirements = plugin_dir.join("requirements.txt").exists();
+  let needs_python_env = manifest.environment.environment_type == "python" || has_requirements;
+
+  if !needs_python_env {
+    return Ok(None);
+  }
+
+  let venv = sandbox::ensure_venv(plugin_dir)?;
+
+  if let Some(setup_command) = resolve_gui_setup_command(plugin_dir, manifest) {
+    let marker = venv.setup_marker();
+    if !marker.exists() {
+      if let Some(parent) = marker.parent() {
+        fs::create_dir_all(parent)?;
+      }
+
+      let mut command = if cfg!(windows) {
+        let mut cmd = Command::new("cmd");
+        cmd.arg("/C").arg(&setup_command);
+        cmd
+      } else {
+        let mut cmd = Command::new("sh");
+        cmd.arg("-lc").arg(&setup_command);
+        cmd
+      };
+
+      apply_gui_environment(&mut command, plugin_dir, Some(&venv))?;
+      let status = command.status()?;
+      if !status.success() {
+        return Err(HubError::Generic(format!(
+          "falló la preparación del entorno GUI para '{}' con código {:?}",
+          manifest.name,
+          status.code()
+        )));
+      }
+
+      fs::write(marker, setup_command.as_bytes())?;
+    }
+  }
+
+  Ok(Some(venv))
+}
+
+fn resolve_gui_setup_command(plugin_dir: &Path, manifest: &PluginManifest) -> Option<String> {
+  manifest
+    .environment
+    .setup_command
+    .as_deref()
+    .filter(|value| !value.trim().is_empty())
+    .map(str::to_string)
+    .or_else(|| {
+      plugin_dir
+        .join("requirements.txt")
+        .exists()
+        .then_some("pip install -r requirements.txt".to_string())
+    })
+}
+
+fn apply_gui_environment(command: &mut Command, plugin_dir: &Path, venv: Option<&VirtualEnv>) -> HubResult<()> {
+  command.current_dir(plugin_dir);
+  command.env("KNIFE_PLUGIN_DIR", plugin_dir);
+
+  if let Some(venv) = venv {
+    command.env("VIRTUAL_ENV", &venv.root_dir);
+    command.env("PATH", sandbox::prefixed_path(&venv.scripts_dir)?);
+    command.env("KNIFE_VENV_PYTHON", venv.python_path());
+    command.env("KNIFE_VENV_PIP", venv.pip_path());
+  }
+
+  Ok(())
+}
+
+fn python_command(venv: Option<&VirtualEnv>) -> HubResult<Command> {
+  if let Some(venv) = venv {
+    return Ok(Command::new(venv.python_path()));
+  }
+
+  let launcher = sandbox::detect_python()?;
+  let mut command = Command::new(&launcher.program);
+  command.args(&launcher.args);
+  Ok(command)
+}
+
+fn spawn_python_gui(plugin_dir: &Path, script_path: &Path, venv: Option<&VirtualEnv>) -> HubResult<()> {
+  let mut command = python_command(venv)?;
+  command.arg(script_path);
+  apply_gui_environment(&mut command, plugin_dir, venv)?;
+  command.spawn()?;
+  Ok(())
 }
 
 fn run_overlay_execution(app: AppHandle, request: OverlayLaunch) {
@@ -630,4 +721,69 @@ fn should_ignore(relative: &Path) -> bool {
     let value = component.as_os_str().to_string_lossy();
     matches!(value.as_ref(), ".venv" | "__pycache__" | ".git" | "target" | "node_modules")
   })
+}
+
+#[cfg(test)]
+mod tests {
+  use super::{prepare_gui_environment, resolve_gui_setup_command};
+  use knife_cli::manifest::{ContextMenu, Environment, PluginManifest, RunSection};
+  use tempfile::tempdir;
+
+  fn demo_manifest(environment_type: &str, setup_command: Option<&str>) -> PluginManifest {
+    PluginManifest {
+      id: "com.knife.demo-gui".into(),
+      name: "Demo GUI".into(),
+      version: "0.1.0".into(),
+      author: None,
+      description: Some("Fixture para probar el launcher GUI".into()),
+      context_menu: ContextMenu {
+        target: vec!["application/octet-stream".into()],
+        label: "Demo GUI".into(),
+        icon: None,
+      },
+      environment: Environment {
+        environment_type: environment_type.into(),
+        setup_command: setup_command.map(str::to_string),
+      },
+      run: RunSection {
+        command: "python main.py \"{{file_path}}\"".into(),
+      },
+      gui: None,
+    }
+  }
+
+  #[test]
+  fn falls_back_to_requirements_for_gui_setup() {
+    let dir = tempdir().expect("tempdir");
+    std::fs::write(dir.path().join("requirements.txt"), "gradio\n").expect("requirements");
+
+    let manifest = demo_manifest("system", None);
+    let setup = resolve_gui_setup_command(dir.path(), &manifest);
+
+    assert_eq!(setup.as_deref(), Some("pip install -r requirements.txt"));
+  }
+
+  #[test]
+  fn prefers_manifest_setup_command_for_gui_setup() {
+    let dir = tempdir().expect("tempdir");
+    std::fs::write(dir.path().join("requirements.txt"), "gradio\n").expect("requirements");
+
+    let manifest = demo_manifest("python", Some("python -c \"print('ready')\""));
+    let setup = resolve_gui_setup_command(dir.path(), &manifest);
+
+    assert_eq!(setup.as_deref(), Some("python -c \"print('ready')\""));
+  }
+
+  #[test]
+  fn prepare_gui_environment_creates_venv_and_marker() {
+    let dir = tempdir().expect("tempdir");
+    let manifest = demo_manifest("python", Some("python -c \"print('gui-ready')\""));
+
+    let venv = prepare_gui_environment(dir.path(), &manifest)
+      .expect("gui environment should be prepared")
+      .expect("python plugins should return a venv");
+
+    assert!(venv.python_path().exists(), "venv python should exist");
+    assert!(venv.setup_marker().exists(), "setup marker should be created");
+  }
 }
