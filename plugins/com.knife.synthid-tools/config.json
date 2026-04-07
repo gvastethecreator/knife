@@ -1,0 +1,15 @@
+{
+    "repo_dir": "",
+    "repo_zip_url": "https://github.com/aloshdenny/reverse-SynthID/archive/refs/heads/main.zip",
+    "auto_download_repo": true,
+    "detect_codebook_path": "",
+    "bypass_codebook_path": "",
+    "default_mode": "detect_and_remove",
+    "skip_bypass_when_not_detected": true,
+    "bypass_strength": "aggressive",
+    "output_suffix": "_desynthid",
+    "report_suffix": "_synthid_report",
+    "launch_host": "127.0.0.1",
+    "launch_port": 7862,
+    "share": false
+}

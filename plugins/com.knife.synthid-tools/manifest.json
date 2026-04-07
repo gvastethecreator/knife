@@ -1,0 +1,28 @@
+{
+    "id": "com.knife.synthid-tools",
+    "name": "SynthID Tools",
+    "version": "0.1.0",
+    "author": "Knife",
+    "description": "Detecta y remueve marcas SynthID usando reverse-SynthID, con CLI y GUI local.",
+    "context_menu": {
+        "target": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/bmp",
+            "image/tiff"
+        ],
+        "label": "🧪 Knife: SynthID Tools",
+        "icon": null
+    },
+    "environment": {
+        "type": "python",
+        "setup_command": "pip install -r requirements.txt"
+    },
+    "run": {
+        "command": "python main.py \"{{file_path}}\""
+    },
+    "gui": {
+        "command": "python gui.py"
+    }
+}

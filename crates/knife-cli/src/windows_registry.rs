@@ -147,6 +147,7 @@ mod tests {
             run: RunSection {
                 command: "ffmpeg -i {{file_path}}".into(),
             },
+            gui: None,
         }
     }
 

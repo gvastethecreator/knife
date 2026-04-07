@@ -242,13 +242,72 @@ def build_app(plugin_dir: Path, selected_file: str | None = None):
     return demo, config
 
 
+def cli_run(plugin_dir: Path, tool_key: str, input_path: str, extra_args: str) -> int:
+    """Ejecuta una herramienta en modo CLI (sin GUI) y emite protocolo KNIFE_*."""
+    _catalog, config, _tools, mapping = normalize_options(plugin_dir)
+
+    if tool_key not in mapping:
+        available = ", ".join(mapping.keys())
+        print(f"KNIFE_ERROR:Tool '{tool_key}' no encontrada. Disponibles: {available}", flush=True)
+        return 1
+
+    tool = mapping[tool_key]
+    command, _script_path = build_command(plugin_dir, tool, config, input_path, extra_args)
+    working_dir = Path(config.get("default_working_directory") or plugin_dir).resolve()
+
+    print(f"KNIFE_STATUS:Ejecutando {tool['label']}", flush=True)
+    print(f"KNIFE_PROGRESS:10", flush=True)
+
+    result = subprocess.run(
+        command,
+        cwd=working_dir,
+        capture_output=False,
+        text=True,
+        errors="replace",
+    )
+
+    if result.returncode == 0:
+        print("KNIFE_PROGRESS:100", flush=True)
+        print(f"KNIFE_SUCCESS:{tool['label']} completado", flush=True)
+    else:
+        print(f"KNIFE_ERROR:{tool['label']} falló con código {result.returncode}", flush=True)
+
+    return result.returncode
+
+
+def cli_list_tools(plugin_dir: Path) -> int:
+    """Lista las herramientas disponibles en el catálogo del plugin."""
+    catalog, _config, tools, _mapping = normalize_options(plugin_dir)
+    print(f"# {catalog.get('title', plugin_dir.name)}")
+    print(f"{catalog.get('description', '')}\n")
+    for tool in tools:
+        mode = tool.get("recommended_mode", "captured")
+        print(f"  {tool['key']:30s} {tool['label']:30s} [{mode}]")
+        if tool.get("description"):
+            print(f"    {tool['description']}")
+    return 0
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Launcher GUI compartido para plugins utilitarios de Knife")
+    parser = argparse.ArgumentParser(description="Launcher compartido para plugins utilitarios de Knife (GUI y CLI)")
     parser.add_argument("--plugin-dir", required=True, help="Directorio del plugin")
     parser.add_argument("--selected-file", default="", help="Archivo preseleccionado desde Knife")
-    args = parser.parse_args()
 
+    # Modo CLI
+    parser.add_argument("--cli-run", metavar="TOOL_KEY", default=None,
+                        help="Ejecutar una herramienta en modo CLI (sin GUI)")
+    parser.add_argument("--cli-args", default="", help="Argumentos extra para modo CLI")
+    parser.add_argument("--list-tools", action="store_true", help="Listar herramientas disponibles y salir")
+
+    args = parser.parse_args()
     plugin_dir = Path(args.plugin_dir).resolve()
+
+    if args.list_tools:
+        raise SystemExit(cli_list_tools(plugin_dir))
+
+    if args.cli_run:
+        raise SystemExit(cli_run(plugin_dir, args.cli_run, args.selected_file, args.cli_args))
+
     demo, config = build_app(plugin_dir, selected_file=args.selected_file)
     demo.launch(
         server_name=config.get("launch_host", "127.0.0.1"),

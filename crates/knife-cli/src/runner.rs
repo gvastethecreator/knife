@@ -290,10 +290,10 @@ fn execute_process(
             println!("{line}");
         }
 
-        if let Some(event) = parse_plugin_event(&line, is_stderr) {
-            if let Some(ref mut emit) = observer {
-                emit(event);
-            }
+        if let Some(event) = parse_plugin_event(&line, is_stderr)
+            && let Some(ref mut emit) = observer
+        {
+            emit(event);
         }
     }
 

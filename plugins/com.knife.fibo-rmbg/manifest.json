@@ -21,5 +21,8 @@
     },
     "run": {
         "command": "python main.py \"{{file_path}}\""
+    },
+    "gui": {
+        "command": "python gui.py"
     }
 }

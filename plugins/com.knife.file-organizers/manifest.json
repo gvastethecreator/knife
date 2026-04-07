@@ -16,6 +16,9 @@
         "setup_command": "pip install -r requirements.txt"
     },
     "run": {
+        "command": "python main.py \"{{file_path}}\""
+    },
+    "gui": {
         "command": "python ..\\_shared\\tool_plugin_app.py --plugin-dir \"{{plugin_dir}}\" --selected-file \"{{file_path}}\""
     }
 }

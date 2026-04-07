@@ -61,13 +61,13 @@ pub fn detect_python() -> Result<PythonLauncher> {
 
     for (program, args) in candidates {
         let status = Command::new(program).args(&args).arg("--version").status();
-        if let Ok(status) = status {
-            if status.success() {
-                return Ok(PythonLauncher {
-                    program: program.to_string(),
-                    args: args.into_iter().map(str::to_string).collect(),
-                });
-            }
+        if let Ok(status) = status
+            && status.success()
+        {
+            return Ok(PythonLauncher {
+                program: program.to_string(),
+                args: args.into_iter().map(str::to_string).collect(),
+            });
         }
     }
 
@@ -114,9 +114,9 @@ pub fn prefixed_path(bin_dir: &Path) -> Result<std::ffi::OsString> {
     let existing = env::var_os("PATH").unwrap_or_default();
     let mut paths = vec![bin_dir.to_path_buf()];
     paths.extend(env::split_paths(&existing));
-    Ok(env::join_paths(paths).map_err(|error| {
+    env::join_paths(paths).map_err(|error| {
         KnifeError::InvalidManifest(format!("no se pudo construir PATH para el entorno: {error}"))
-    })?)
+    })
 }
 
 #[cfg(test)]

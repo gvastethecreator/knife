@@ -14,6 +14,7 @@ pub struct PluginManifest {
     pub context_menu: ContextMenu,
     pub environment: Environment,
     pub run: RunSection,
+    pub gui: Option<GuiSection>,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
@@ -32,6 +33,11 @@ pub struct Environment {
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 pub struct RunSection {
+    pub command: String,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+pub struct GuiSection {
     pub command: String,
 }
 
@@ -133,6 +139,7 @@ mod tests {
             run: super::RunSection {
                 command: "python main.py".into(),
             },
+            gui: None,
         };
 
         assert!(manifest.validate().is_err());

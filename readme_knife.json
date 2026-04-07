@@ -1,0 +1,7 @@
+{
+  "input": "\\\\?\\D:\\DEV\\knife\\readme.md",
+  "plugin": "com.knife.echo",
+  "size_bytes": 2942,
+  "extension": ".md",
+  "output": "\\\\?\\D:\\DEV\\knife\\readme_knife.json"
+}

@@ -19,5 +19,8 @@
     },
     "run": {
         "command": "ffmpeg -y -i \"{{file_path}}\" \"{{output_dir}}\\{{file_stem}}.mp3\""
+    },
+    "gui": {
+        "command": "python gui.py"
     }
 }
