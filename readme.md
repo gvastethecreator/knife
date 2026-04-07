@@ -47,9 +47,9 @@ Roadmap de Desarrollo
 Desde `d:\DEV\knife\hub`:
 
 ```bash
-npm install
-npm run build
-npm run tauri dev
+bun install
+bun run build
+bun run tauri dev
 ```
 
 ### Qué hace ya el Hub

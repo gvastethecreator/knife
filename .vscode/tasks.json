@@ -2,7 +2,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Cargo: Build (debug)",
+            "label": "🦀 Cargo: Build (debug)",
             "type": "shell",
             "command": "cargo build",
             "group": "build",
@@ -15,7 +15,7 @@
             }
         },
         {
-            "label": "Cargo: Build (release)",
+            "label": "🚀 Cargo: Build (release)",
             "type": "shell",
             "command": "cargo build --release",
             "group": "build",
@@ -28,7 +28,7 @@
             }
         },
         {
-            "label": "Cargo: Test",
+            "label": "🧪 Cargo: Test",
             "type": "shell",
             "command": "cargo test",
             "group": "test",
@@ -41,7 +41,7 @@
             }
         },
         {
-            "label": "Cargo: Clippy",
+            "label": "🧹 Cargo: Clippy",
             "type": "shell",
             "command": "cargo clippy --workspace -- -D warnings",
             "group": "test",
@@ -54,9 +54,9 @@
             }
         },
         {
-            "label": "Hub: Install deps",
+            "label": "📦 Hub: Install deps",
             "type": "shell",
-            "command": "npm install",
+            "command": "bun install",
             "options": {
                 "cwd": "${workspaceFolder}/hub"
             },
@@ -66,9 +66,9 @@
             }
         },
         {
-            "label": "Hub: Dev (Tauri)",
+            "label": "🖥️ Hub: Dev (Tauri)",
             "type": "shell",
-            "command": "npm run tauri dev",
+            "command": "bun run tauri dev",
             "options": {
                 "cwd": "${workspaceFolder}/hub"
             },
@@ -89,9 +89,9 @@
             }
         },
         {
-            "label": "Hub: Build frontend",
+            "label": "🏗️ Hub: Build frontend",
             "type": "shell",
-            "command": "npm run build",
+            "command": "bun run build",
             "options": {
                 "cwd": "${workspaceFolder}/hub"
             },
@@ -102,9 +102,9 @@
             }
         },
         {
-            "label": "Hub: Build Tauri (release)",
+            "label": "📦 Hub: Build Tauri (release)",
             "type": "shell",
-            "command": "npm run tauri build",
+            "command": "bun run tauri build",
             "options": {
                 "cwd": "${workspaceFolder}/hub"
             },
@@ -118,7 +118,7 @@
             }
         },
         {
-            "label": "Knife CLI: Run plugin",
+            "label": "▶️ Knife CLI: Run plugin",
             "type": "shell",
             "command": "cargo run -p knife-cli -- run ${input:pluginId} \"${input:filePath}\"",
             "problemMatcher": [],
@@ -128,7 +128,7 @@
             }
         },
         {
-            "label": "Knife CLI: Run plugin (no overlay)",
+            "label": "🪟 Knife CLI: Run plugin (no overlay)",
             "type": "shell",
             "command": "cargo run -p knife-cli -- run ${input:pluginId} \"${input:filePath}\"",
             "options": {
@@ -143,7 +143,7 @@
             }
         },
         {
-            "label": "Windows: Register context menu",
+            "label": "📝 Windows: Register context menu",
             "type": "shell",
             "command": "cargo run -p knife-cli -- windows register ${input:pluginId}",
             "problemMatcher": [],
@@ -153,7 +153,7 @@
             }
         },
         {
-            "label": "Windows: Unregister context menu",
+            "label": "🧽 Windows: Unregister context menu",
             "type": "shell",
             "command": "cargo run -p knife-cli -- windows unregister ${input:pluginId}",
             "problemMatcher": [],
@@ -163,7 +163,7 @@
             }
         },
         {
-            "label": "Plugin GUI: Launch",
+            "label": "✨ Plugin GUI: Launch",
             "type": "shell",
             "command": "cmd /C launch_gui.bat",
             "options": {
@@ -177,7 +177,7 @@
             }
         },
         {
-            "label": "Plugin CLI: Run tool",
+            "label": "⚙️ Plugin CLI: Run tool",
             "type": "shell",
             "command": "cargo run -p knife-cli -- run ${input:pluginId} \"${input:filePath}\" --plugins-root \"${workspaceFolder}/plugins\"",
             "options": {
