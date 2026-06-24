@@ -4,9 +4,15 @@ export type PluginSummary = {
   version: string;
   description?: string | null;
   environmentType: string;
+  environmentState: 'ready' | 'missing' | 'setupPending' | 'unknown';
+  registered: boolean;
+  contextMenuLabel: string;
   targets: string[];
   path: string;
   hasGui: boolean;
+  lastRunAt?: string | null;
+  lastOutputPath?: string | null;
+  lastError?: string | null;
 };
 
 export type OperationResult = {

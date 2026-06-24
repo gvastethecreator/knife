@@ -59,7 +59,9 @@ impl PluginManifest {
         }
 
         if self.version.trim().is_empty() {
-            return Err(KnifeError::InvalidManifest("'version' es obligatorio".into()));
+            return Err(KnifeError::InvalidManifest(
+                "'version' es obligatorio".into(),
+            ));
         }
 
         if self.context_menu.label.trim().is_empty() {

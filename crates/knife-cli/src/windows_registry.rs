@@ -10,11 +10,7 @@ pub struct RegistryEntryInfo {
 }
 
 pub fn build_command(cli_path: &Path, plugin_id: &str) -> String {
-    format!(
-        "\"{}\" run {} \"%1\"",
-        cli_path.display(),
-        plugin_id
-    )
+    format!("\"{}\" run {} \"%1\"", cli_path.display(), plugin_id)
 }
 
 pub fn sanitize_plugin_id(plugin_id: &str) -> String {
@@ -56,7 +52,10 @@ pub fn registry_paths_for_manifest(manifest: &PluginManifest) -> Vec<String> {
         .collect()
 }
 
-pub fn preview_registry_entries(manifest: &PluginManifest, cli_path: &Path) -> Vec<RegistryEntryInfo> {
+pub fn preview_registry_entries(
+    manifest: &PluginManifest,
+    cli_path: &Path,
+) -> Vec<RegistryEntryInfo> {
     let command = build_command(cli_path, &manifest.id);
     registry_paths_for_manifest(manifest)
         .into_iter()
@@ -69,7 +68,25 @@ pub fn preview_registry_entries(manifest: &PluginManifest, cli_path: &Path) -> V
 }
 
 #[cfg(windows)]
-pub fn register_context_menu(manifest: &PluginManifest, cli_path: &Path) -> Result<Vec<RegistryEntryInfo>> {
+pub fn is_context_menu_registered(manifest: &PluginManifest) -> bool {
+    use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    registry_paths_for_manifest(manifest)
+        .iter()
+        .any(|path| hkcu.open_subkey(path).is_ok())
+}
+
+#[cfg(not(windows))]
+pub fn is_context_menu_registered(_manifest: &PluginManifest) -> bool {
+    false
+}
+
+#[cfg(windows)]
+pub fn register_context_menu(
+    manifest: &PluginManifest,
+    cli_path: &Path,
+) -> Result<Vec<RegistryEntryInfo>> {
     use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
@@ -86,7 +103,10 @@ pub fn register_context_menu(manifest: &PluginManifest, cli_path: &Path) -> Resu
 }
 
 #[cfg(not(windows))]
-pub fn register_context_menu(_manifest: &PluginManifest, _cli_path: &Path) -> Result<Vec<RegistryEntryInfo>> {
+pub fn register_context_menu(
+    _manifest: &PluginManifest,
+    _cli_path: &Path,
+) -> Result<Vec<RegistryEntryInfo>> {
     use crate::error::KnifeError;
 
     Err(KnifeError::WindowsOnlyOperation)
@@ -126,7 +146,9 @@ mod tests {
 
     use crate::manifest::{ContextMenu, Environment, PluginManifest, RunSection};
 
-    use super::{build_command, preview_registry_entries, registry_paths_for_manifest, sanitize_plugin_id};
+    use super::{
+        build_command, preview_registry_entries, registry_paths_for_manifest, sanitize_plugin_id,
+    };
 
     fn demo_manifest() -> PluginManifest {
         PluginManifest {
@@ -153,15 +175,26 @@ mod tests {
 
     #[test]
     fn sanitizes_plugin_id_for_registry_keys() {
-        assert_eq!(sanitize_plugin_id("com.knife.extract-audio"), "com_knife_extract_audio");
+        assert_eq!(
+            sanitize_plugin_id("com.knife.extract-audio"),
+            "com_knife_extract_audio"
+        );
     }
 
     #[test]
     fn builds_registry_entries_for_media_types() {
         let entries = registry_paths_for_manifest(&demo_manifest());
         assert_eq!(entries.len(), 2);
-        assert!(entries.iter().any(|value| value.contains("SystemFileAssociations\\video\\shell")));
-        assert!(entries.iter().any(|value| value.contains("SystemFileAssociations\\audio\\shell")));
+        assert!(
+            entries
+                .iter()
+                .any(|value| value.contains("SystemFileAssociations\\video\\shell"))
+        );
+        assert!(
+            entries
+                .iter()
+                .any(|value| value.contains("SystemFileAssociations\\audio\\shell"))
+        );
     }
 
     #[test]
@@ -169,8 +202,15 @@ mod tests {
         let manifest = demo_manifest();
         let entries = preview_registry_entries(&manifest, Path::new(r"C:\Knife\knife-cli.exe"));
 
-        assert!(entries[0].command.contains(r#""C:\Knife\knife-cli.exe" run com.knife.extract-audio "%1""#));
+        assert!(
+            entries[0]
+                .command
+                .contains(r#""C:\Knife\knife-cli.exe" run com.knife.extract-audio "%1""#)
+        );
         assert_eq!(entries[0].label, manifest.context_menu.label);
-        assert!(build_command(Path::new(r"C:\Knife\knife-cli.exe"), &manifest.id).contains("run com.knife.extract-audio"));
+        assert!(
+            build_command(Path::new(r"C:\Knife\knife-cli.exe"), &manifest.id)
+                .contains("run com.knife.extract-audio")
+        );
     }
 }

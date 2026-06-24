@@ -1,4 +1,7 @@
-use std::{path::{Path, PathBuf}, process::Command};
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 use clap::{Parser, Subcommand};
 use knife_cli::{
@@ -96,7 +99,11 @@ fn run() -> Result<(), KnifeError> {
     }
 }
 
-fn try_launch_hub_overlay(plugin_id: &str, file_path: &Path, plugins_root: &Path) -> Result<bool, KnifeError> {
+fn try_launch_hub_overlay(
+    plugin_id: &str,
+    file_path: &Path,
+    plugins_root: &Path,
+) -> Result<bool, KnifeError> {
     if std::env::var_os("KNIFE_DISABLE_HUB_OVERLAY").is_some() {
         return Ok(false);
     }

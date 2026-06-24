@@ -8,7 +8,10 @@ pub enum KnifeError {
     PluginsRootNotFound(PathBuf),
 
     #[error("no se encontró el plugin '{plugin_id}' en {plugin_dir}")]
-    PluginNotFound { plugin_id: String, plugin_dir: String },
+    PluginNotFound {
+        plugin_id: String,
+        plugin_dir: String,
+    },
 
     #[error("no se encontró el archivo de entrada en {0}")]
     InputFileNotFound(PathBuf),

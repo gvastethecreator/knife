@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-  knife_hub_lib::run();
+    knife_hub_lib::run();
 }

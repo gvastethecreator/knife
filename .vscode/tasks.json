@@ -2,6 +2,50 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "Knife: Doctor",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\knife-doctor.ps1",
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Knife: Doctor Quick",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\knife-doctor.ps1 -Quick",
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Knife: Doctor Frontend",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\knife-doctor.ps1 -Frontend",
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Knife: Doctor Full",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\knife-doctor.ps1 -Full",
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
             "label": "🦀 Cargo: Build (debug)",
             "type": "shell",
             "command": "cargo build",

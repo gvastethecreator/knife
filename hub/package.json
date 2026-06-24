@@ -5,11 +5,14 @@
     "type": "module",
     "scripts": {
         "dev": "vite --host 127.0.0.1 --port 3000 --strictPort",
+        "typecheck": "tsc --noEmit",
         "build": "tsc && vite build",
+        "smoke:build": "bun run build",
         "preview": "vite preview",
         "tauri": "tauri"
     },
     "dependencies": {
+        "@fluentui/react-icons": "^2.0.330",
         "@tauri-apps/api": "^2.8.0",
         "@tauri-apps/plugin-notification": "^2.0.0",
         "react": "^18.3.1",

@@ -115,7 +115,9 @@ pub fn prefixed_path(bin_dir: &Path) -> Result<std::ffi::OsString> {
     let mut paths = vec![bin_dir.to_path_buf()];
     paths.extend(env::split_paths(&existing));
     env::join_paths(paths).map_err(|error| {
-        KnifeError::InvalidManifest(format!("no se pudo construir PATH para el entorno: {error}"))
+        KnifeError::InvalidManifest(format!(
+            "no se pudo construir PATH para el entorno: {error}"
+        ))
     })
 }
 

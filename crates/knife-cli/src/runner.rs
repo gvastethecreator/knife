@@ -32,7 +32,11 @@ pub enum PluginEvent {
     Stderr(String),
 }
 
-pub fn run_plugin(plugin_dir: &Path, manifest: &PluginManifest, file_path: &Path) -> Result<ExitStatus> {
+pub fn run_plugin(
+    plugin_dir: &Path,
+    manifest: &PluginManifest,
+    file_path: &Path,
+) -> Result<ExitStatus> {
     run_plugin_with_observer(plugin_dir, manifest, file_path, |_event| {})
 }
 
@@ -48,7 +52,9 @@ where
     let input_file = file_path.canonicalize()?;
     let output_dir = input_file
         .parent()
-        .ok_or_else(|| KnifeError::InvalidManifest("el archivo de entrada no tiene directorio padre".into()))?
+        .ok_or_else(|| {
+            KnifeError::InvalidManifest("el archivo de entrada no tiene directorio padre".into())
+        })?
         .to_path_buf();
 
     let template_context = TemplateContext {
@@ -58,11 +64,15 @@ where
         file_name: file_path
             .file_name()
             .map(|value| value.to_string_lossy().to_string())
-            .ok_or_else(|| KnifeError::InvalidManifest("el archivo de entrada no tiene nombre válido".into()))?,
+            .ok_or_else(|| {
+                KnifeError::InvalidManifest("el archivo de entrada no tiene nombre válido".into())
+            })?,
         file_stem: file_path
             .file_stem()
             .map(|value| value.to_string_lossy().to_string())
-            .ok_or_else(|| KnifeError::InvalidManifest("el archivo de entrada no tiene stem válido".into()))?,
+            .ok_or_else(|| {
+                KnifeError::InvalidManifest("el archivo de entrada no tiene stem válido".into())
+            })?,
     };
 
     let venv = match manifest.environment.environment_type.as_str() {
@@ -71,7 +81,7 @@ where
         other => {
             return Err(KnifeError::InvalidManifest(format!(
                 "environment.type '{other}' todavía no está soportado"
-            )))
+            )));
         }
     };
 
@@ -102,7 +112,11 @@ pub fn render_command(template: &str, context: &TemplateContext) -> Result<Strin
     Ok(rendered)
 }
 
-fn maybe_run_setup(plugin_dir: &Path, manifest: &PluginManifest, venv: Option<&VirtualEnv>) -> Result<()> {
+fn maybe_run_setup(
+    plugin_dir: &Path,
+    manifest: &PluginManifest,
+    venv: Option<&VirtualEnv>,
+) -> Result<()> {
     let Some(setup_command) = manifest.environment.setup_command.as_deref() else {
         return Ok(());
     };
@@ -255,7 +269,8 @@ fn execute_process(
                         let _ = tx.send((false, line));
                     }
                     Err(error) => {
-                        let _ = tx.send((true, format!("[knife-cli] error leyendo stdout: {error}")));
+                        let _ =
+                            tx.send((true, format!("[knife-cli] error leyendo stdout: {error}")));
                         break;
                     }
                 }
@@ -273,7 +288,8 @@ fn execute_process(
                         let _ = tx.send((true, line));
                     }
                     Err(error) => {
-                        let _ = tx.send((true, format!("[knife-cli] error leyendo stderr: {error}")));
+                        let _ =
+                            tx.send((true, format!("[knife-cli] error leyendo stderr: {error}")));
                         break;
                     }
                 }
