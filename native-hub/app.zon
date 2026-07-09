@@ -1,0 +1,32 @@
+.{
+    .id = "dev.native_sdk.knife-hub",
+    .name = "knife-hub",
+    .display_name = "Knife Hub",
+    .version = "0.1.0",
+    .icons = .{ "assets/icon.svg" },
+    .platforms = .{ "macos", "linux", "windows" },
+    .permissions = .{},
+    .capabilities = .{ "webview" },
+    .frontend = .{
+        .dist = "web/dist",
+        .entry = "index.html",
+        .spa_fallback = true,
+        .dev = .{
+            .url = "http://127.0.0.1:3000/",
+            .command = .{ "bun", "run", "--cwd", "../hub", "dev" },
+            .ready_path = "/",
+            .timeout_ms = 30000,
+        },
+    },
+    .security = .{
+        .navigation = .{
+            .allowed_origins = .{ "zero://app", "zero://inline", "http://127.0.0.1:3000" },
+            .external_links = .{ .action = "deny" },
+        },
+    },
+    .web_engine = "system",
+    .cef = .{ .dir = "third_party/cef/macos", .auto_install = false },
+    .windows = .{
+        .{ .label = "main", .title = "Knife Hub", .width = 1400, .height = 920, .restore_state = true },
+    },
+}

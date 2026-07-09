@@ -1,0 +1,16 @@
+{
+  "name": "knife-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "native:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/setup-native-sdk.ps1",
+    "native:doctor": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/native-hub.ps1 Doctor",
+    "native:check": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/native-hub.ps1 Check",
+    "native:dev": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/native-hub.ps1 Dev",
+    "native:build": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/native-hub.ps1 Build",
+    "native:package": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/native-hub.ps1 Package"
+  },
+  "devDependencies": {
+    "@native-sdk/cli": "0.4.0"
+  }
+}

@@ -52,6 +52,21 @@ bun run build
 bun run tauri dev
 ```
 
+## Native SDK experimental
+
+El repo tiene un shell paralelo en `native-hub/` para preparar la migración a
+`vercel-labs/native` sin reemplazar todavía el Hub Tauri.
+
+Desde `d:\DEV\knife`:
+
+```powershell
+.\scripts\setup-native-sdk.ps1
+.\scripts\native-hub.ps1 Doctor
+.\scripts\native-hub.ps1 Dev
+```
+
+La documentación de este ecosistema vive en `docs/native/README.md`.
+
 ### Qué hace ya el Hub
 
 - lista plugins instalados

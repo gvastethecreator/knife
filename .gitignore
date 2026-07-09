@@ -4,3 +4,7 @@ target/
 *.pyc
 **/node_modules/
 **/dist/
+**/.zig-cache/
+**/zig-out/
+.scratch/
+.tools/
