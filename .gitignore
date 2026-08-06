@@ -8,3 +8,8 @@ target/
 **/zig-out/
 .scratch/
 .tools/
+
+# Environment variables
+.env
+.env.*
+!.env.example
