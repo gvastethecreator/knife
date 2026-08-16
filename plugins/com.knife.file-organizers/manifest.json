@@ -3,7 +3,7 @@
     "name": "File Organizers",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Suite GUI para renombrar, clasificar y reorganizar archivos y carpetas.",
+    "description": "GUI suite for renaming, classifying, and reorganizing files and folders.",
     "context_menu": {
         "target": [
             "application/octet-stream"

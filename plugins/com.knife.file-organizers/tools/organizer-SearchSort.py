@@ -1,8 +1,8 @@
-"""Busca archivos por palabra clave y los mueve a subcarpeta con ese nombre.
+"""Find files by keyword and move them into a matching subfolder.
 
-Modos de uso:
-- Interactivo (por defecto): pide path y luego palabras (vacío para salir).
-- CLI opcional: --path y --keyword (repetible) o --keywords-file, con --dry-run.
+Usage modes:
+- Interactive (default): ask for a path and keywords; submit an empty keyword to stop.
+- CLI: use --path with repeatable --keyword or --keywords-file, plus optional --dry-run.
 """
 
 import os
@@ -20,7 +20,7 @@ def move_by_keyword(base_path: str, keywords: Iterable[str], dry_run: bool = Fal
     """
     base_path = os.path.abspath(base_path)
     if not os.path.exists(base_path):
-        print("\033[31m🚫 Path inválido.\033[0m")
+        print("\033[31m🚫 Invalid path.\033[0m")
         return
     for kw in keywords:
         keyword = kw.strip().lower()
@@ -37,32 +37,32 @@ def move_by_keyword(base_path: str, keywords: Iterable[str], dry_run: bool = Fal
                     old_path = os.path.join(root, file)
                     new_path = os.path.join(dir_path, file)
                     if dry_run:
-                        print(f"\033[36mDRY-RUN\033[0m movería '{old_path}' -> '{new_path}'")
+                        print(f"\033[36mDRY-RUN\033[0m would move '{old_path}' -> '{new_path}'")
                     else:
                         os.rename(old_path, new_path)
                     moved_files += 1
                     if not dry_run:
-                        print("\033[32m📄 Se movió el archivo '{}' al directorio '{}'\033[0m".format(
+                        print("\033[32m📄 Moved file '{}' to directory '{}'\033[0m".format(
                             file, keyword.title()))
         print("\n")
         if moved_files > 0:
             if dry_run:
-                print("\033[33m📂 (DRY-RUN) {} archivos coincidirían con '{}' -> '{}'\033[0m\n".format(
+                print("\033[33m📂 (DRY-RUN) {} files would match '{}' -> '{}'\033[0m\n".format(
                     moved_files, keyword, keyword.title()))
             else:
-                print("\033[33m📂 Se movieron {} archivos con la palabra '{}' al directorio '{}'\033[0m\n".format(
+                print("\033[33m📂 Moved {} files containing '{}' to directory '{}'\033[0m\n".format(
                     moved_files, keyword, keyword.title()))
         else:
-            print("\033[31m🚫 No se encontraron archivos con la palabra '{}'\033[0m\n".format(
+            print("\033[31m🚫 No files containing '{}' were found\033[0m\n".format(
                 keyword))
 
 
 def cli(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Busca archivos por palabra clave y los mueve a subcarpeta")
-    parser.add_argument("--path", help="Directorio base a procesar")
-    parser.add_argument("--keyword", action="append", help="Palabra clave a buscar (se puede repetir)")
-    parser.add_argument("--keywords-file", help="Archivo con palabras (una por línea)")
-    parser.add_argument("--dry-run", action="store_true", help="Simula acciones sin mover archivos")
+    parser = argparse.ArgumentParser(description="Find files by keyword and move them into a matching subfolder")
+    parser.add_argument("--path", help="Base directory to process")
+    parser.add_argument("--keyword", action="append", help="Keyword to find; may be repeated")
+    parser.add_argument("--keywords-file", help="File containing one keyword per line")
+    parser.add_argument("--dry-run", action="store_true", help="Preview actions without moving files")
     args = parser.parse_args(argv)
 
     # Si se provee path y al menos una keyword vía CLI, correr sin interacción
@@ -75,21 +75,21 @@ def cli(argv: List[str] | None = None) -> int:
 
     if args.path and cli_keywords:
         move_by_keyword(args.path, cli_keywords, dry_run=args.dry_run)
-        print("\033[31m🏁 Script finalizado\033[0m")
+        print("\033[31m🏁 Script finished\033[0m")
         return 0
 
     # Modo interactivo (por defecto)
     while True:
-        path = input("Ingrese el path del directorio: ")
+        path = input("Enter the directory path: ")
         if os.path.exists(path):
             break
-        print("\033[31m🚫 Path inválido. Ingrese uno válido.\033[0m")
+        print("\033[31m🚫 Invalid path. Enter a valid path.\033[0m")
     while True:
-        keyword = input("🔎 Buscar: ")
+        keyword = input("🔎 Search: ")
         if not keyword:
             break
         move_by_keyword(path, [keyword], dry_run=args.dry_run)
-    print("\033[31m🏁 Script finalizado\033[0m")
+    print("\033[31m🏁 Script finished\033[0m")
     return 0
 
 

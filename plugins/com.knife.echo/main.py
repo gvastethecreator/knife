@@ -17,7 +17,7 @@ def main() -> int:
     output_path = output_dir / f"{input_path.stem}_knife.json"
 
     print("KNIFE_PROGRESS:10", flush=True)
-    print("KNIFE_STATUS:Recolectando metadata", flush=True)
+    print("KNIFE_STATUS:Collecting metadata", flush=True)
 
     payload = {
         "input": str(input_path),

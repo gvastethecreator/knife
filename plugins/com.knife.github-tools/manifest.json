@@ -3,7 +3,7 @@
     "name": "GitHub Tools",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Utilidades GUI para automatizar tareas de GitHub y clonación de repositorios.",
+    "description": "GUI utilities for GitHub automation and repository cloning.",
     "context_menu": {
         "target": [
             "application/octet-stream"

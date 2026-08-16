@@ -414,12 +414,7 @@ fn prepare_gui_environment(
     let venv = sandbox::ensure_venv(plugin_dir)?;
 
     if let Some(setup_command) = resolve_gui_setup_command(plugin_dir, manifest) {
-        let marker = venv.setup_marker();
-        if !marker.exists() {
-            if let Some(parent) = marker.parent() {
-                fs::create_dir_all(parent)?;
-            }
-
+        if !sandbox::setup_is_current(plugin_dir, &setup_command, &venv)? {
             let mut command = if cfg!(windows) {
                 let mut cmd = Command::new("cmd");
                 cmd.arg("/C").arg(&setup_command);
@@ -440,7 +435,7 @@ fn prepare_gui_environment(
                 )));
             }
 
-            fs::write(marker, setup_command.as_bytes())?;
+            sandbox::record_setup_complete(plugin_dir, &setup_command, &venv)?;
         }
     }
 
@@ -804,8 +799,11 @@ fn environment_state_for_plugin(plugin_dir: &Path, manifest: &PluginManifest) ->
         return "missing".into();
     }
 
-    if resolve_gui_setup_command(plugin_dir, manifest).is_some() && !venv.setup_marker().exists() {
-        return "setupPending".into();
+    if let Some(setup_command) = resolve_gui_setup_command(plugin_dir, manifest) {
+        match sandbox::setup_is_current(plugin_dir, &setup_command, &venv) {
+            Ok(true) => {}
+            Ok(false) | Err(_) => return "setupPending".into(),
+        }
     }
 
     "ready".into()
@@ -888,7 +886,7 @@ fn should_ignore(relative: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{prepare_gui_environment, resolve_gui_setup_command};
+    use super::{environment_state_for_plugin, prepare_gui_environment, resolve_gui_setup_command};
     use knife_cli::manifest::{ContextMenu, Environment, PluginManifest, RunSection};
     use tempfile::tempdir;
 
@@ -950,6 +948,48 @@ mod tests {
         assert!(
             venv.setup_marker().exists(),
             "setup marker should be created"
+        );
+    }
+
+    #[test]
+    fn reports_setup_pending_after_requirements_change() {
+        let dir = tempdir().expect("tempdir");
+        let manifest = demo_manifest("python", Some("pip install -r requirements.txt"));
+        let venv_root = dir.path().join(".venv");
+        let scripts_dir = if cfg!(windows) {
+            venv_root.join("Scripts")
+        } else {
+            venv_root.join("bin")
+        };
+        std::fs::create_dir_all(&scripts_dir).expect("scripts dir");
+        std::fs::write(
+            scripts_dir.join(if cfg!(windows) {
+                "python.exe"
+            } else {
+                "python"
+            }),
+            b"fixture",
+        )
+        .expect("python fixture");
+        std::fs::write(dir.path().join("requirements.txt"), "pillow==12.3.0\n")
+            .expect("requirements");
+        let venv = knife_cli::sandbox::VirtualEnv {
+            root_dir: venv_root,
+            scripts_dir,
+        };
+        knife_cli::sandbox::record_setup_complete(
+            dir.path(),
+            "pip install -r requirements.txt",
+            &venv,
+        )
+        .expect("record setup");
+
+        assert_eq!(environment_state_for_plugin(dir.path(), &manifest), "ready");
+        std::fs::write(dir.path().join("requirements.txt"), "pillow==12.3.1\n")
+            .expect("changed requirements");
+        assert_eq!(
+            environment_state_for_plugin(dir.path(), &manifest),
+            "setupPending"
         );
     }
 }

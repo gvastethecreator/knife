@@ -27,9 +27,9 @@ def convertir_heic_a_jpg(archivo_heic, dry_run: bool = False):
         nombre_sin_extension = os.path.splitext(archivo_heic)[0]
         if not dry_run:
             imagen.save(f"{nombre_sin_extension}.jpg", "JPEG")
-        print(f"Convertido: {archivo_heic} -> {nombre_sin_extension}.jpg")
+        print(f"Converted: {archivo_heic} -> {nombre_sin_extension}.jpg")
     except Exception as e:
-        print(f"Error en {archivo_heic}: {e}")
+        print(f"Error in {archivo_heic}: {e}")
 
 def convertir_todas_las_imagenes(path, dry_run: bool = False):
     """Busca .heic recursivamente en 'path' y los convierte a JPG.
@@ -45,20 +45,20 @@ def convertir_todas_las_imagenes(path, dry_run: bool = False):
 
     total_archivos = len(archivos_heic)
     if total_archivos == 0:
-        print("No se encontraron archivos HEIC en el directorio seleccionado.")
+        print("No HEIC files were found in the selected directory.")
         return
 
     progress = 0
     for archivo in archivos_heic:
         progress += 1
         convertir_heic_a_jpg(archivo, dry_run=dry_run)
-        print(f"Progreso: {progress}/{total_archivos}")
-    print("Conversión completa.")
+        print(f"Progress: {progress}/{total_archivos}")
+    print("Conversion complete.")
 
 def cli(args=None) -> int:
-    parser = argparse.ArgumentParser(description="Convierte imágenes HEIC a JPG recursivamente")
-    parser.add_argument("path", nargs="?", help="Ruta del directorio a procesar")
-    parser.add_argument("--dry-run", action="store_true", help="No escribe archivos, solo simula")
+    parser = argparse.ArgumentParser(description="Recursively convert HEIC images to JPG")
+    parser.add_argument("path", nargs="?", help="Directory path to process")
+    parser.add_argument("--dry-run", action="store_true", help="Preview without writing files")
     ns = parser.parse_args(args=args)
 
     if ns.path:
@@ -66,15 +66,15 @@ def cli(args=None) -> int:
             convertir_todas_las_imagenes(ns.path, dry_run=ns.dry_run)
             return 0
         else:
-            print("La ruta ingresada no es un directorio válido.")
+            print("The supplied path is not a valid directory.")
             return 2
 
     # Flujo original interactivo por defecto
-    path = input("Ingrese la ruta del directorio que contiene las imágenes HEIC: ")
+    path = input("Enter the directory containing the HEIC images: ")
     if os.path.isdir(path):
         convertir_todas_las_imagenes(path)
     else:
-        print("La ruta ingresada no es un directorio válido.")
+        print("The supplied path is not a valid directory.")
     return 0
 
 if __name__ == "__main__":

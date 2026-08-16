@@ -3,7 +3,7 @@
     "name": "Text Tools",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Herramientas de texto para tags, captions, splitting y unificación.",
+    "description": "Text tools for tags, captions, splitting, and merging.",
     "context_menu": {
         "target": [
             "text/plain"

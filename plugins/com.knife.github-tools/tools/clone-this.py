@@ -43,7 +43,7 @@ def gh_get(url: str, token: Optional[str]) -> Tuple[Optional[List[Dict]], Dict[s
                 try:
                     reset_ts = int(reset)
                     wait_s = max(0, reset_ts - int(time.time()) + 2)
-                    log(f"Rate limit alcanzado. Esperando {wait_s} s hasta reset…")
+                    log(f"Rate limit reached. Waiting {wait_s}s for reset…")
                     time.sleep(wait_s)
                     return gh_get(url, token)
                 except Exception:
@@ -100,7 +100,7 @@ def run_git_clone(url: str, dest_dir: str, name: str, depth: Optional[int], mirr
 
     # Skip si ya existe
     if os.path.exists(target_path):
-        return name, True, "skip (ya existe)"
+        return name, True, "skip (already exists)"
 
     clone_cmd = ["git", "clone"]
     if mirror:
@@ -123,19 +123,19 @@ def run_git_clone(url: str, dest_dir: str, name: str, depth: Optional[int], mirr
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Clonar en lote todos los repos de una organización (o usuario) de GitHub."
+        description="Batch-clone every repository from a GitHub organization or user."
     )
-    parser.add_argument("--org", required=True, help="Nombre de la organización (ej: codrops)")
-    parser.add_argument("--dest", default="repos", help="Carpeta destino (por defecto: ./repos)")
-    parser.add_argument("--protocol", choices=["https", "ssh"], default="https", help="Protocolo para git clone")
-    parser.add_argument("--depth", type=int, default=1, help="Depth para shallow clone (1=rápido). Usa 0 para historial completo.")
-    parser.add_argument("--mirror", action="store_true", help="Clonar como --mirror (bare, ideal backup/migración)")
-    parser.add_argument("--workers", type=int, default=6, help="Paralelismo (hilos) para clonado")
-    parser.add_argument("--include-forks", action="store_true", help="Incluir forks (por defecto se excluyen)")
-    parser.add_argument("--include-archived", action="store_true", help="Incluir repos archivados (por defecto se excluyen)")
-    parser.add_argument("--include-private", action="store_true", help="Incluir privados (requiere token y acceso)")
-    parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""), help="Token GitHub para elevar rate-limit y acceder a privados")
-    parser.add_argument("--retries", type=int, default=2, help="Reintentos por repo")
+    parser.add_argument("--org", required=True, help="Organization or user name, for example codrops")
+    parser.add_argument("--dest", default="repos", help="Destination folder; default: ./repos")
+    parser.add_argument("--protocol", choices=["https", "ssh"], default="https", help="Protocol for git clone")
+    parser.add_argument("--depth", type=int, default=1, help="Shallow-clone depth; use 0 for full history")
+    parser.add_argument("--mirror", action="store_true", help="Clone with --mirror for a bare backup or migration")
+    parser.add_argument("--workers", type=int, default=6, help="Number of concurrent clone workers")
+    parser.add_argument("--include-forks", action="store_true", help="Include forks; excluded by default")
+    parser.add_argument("--include-archived", action="store_true", help="Include archived repositories; excluded by default")
+    parser.add_argument("--include-private", action="store_true", help="Include private repositories; requires a token and access")
+    parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""), help="GitHub token for a higher rate limit and private access")
+    parser.add_argument("--retries", type=int, default=2, help="Retries per repository")
     args = parser.parse_args()
 
     # Normaliza depth
@@ -144,19 +144,19 @@ def main():
     token = args.token.strip() or None
 
     os.makedirs(args.dest, exist_ok=True)
-    log(f"Listando repos de '{args.org}' (private={args.include_private}, protocol={args.protocol})…")
+    log(f"Listing repositories for '{args.org}' (private={args.include_private}, protocol={args.protocol})…")
 
     try:
         repos = list_org_repos(args.org, include_private=args.include_private, token=token)
     except urllib.error.HTTPError as e:
-        log(f"Error HTTP al listar repos: {e.code} {e.reason}")
+        log(f"HTTP error while listing repositories: {e.code} {e.reason}")
         sys.exit(1)
     except Exception as e:
-        log(f"Error al listar repos: {e}")
+        log(f"Error while listing repositories: {e}")
         sys.exit(1)
 
     if not repos:
-        log("No se encontraron repos o no hay acceso.")
+        log("No repositories were found, or access was denied.")
         sys.exit(0)
 
     # Filtros por defecto: sin forks, sin archivados (a menos que el usuario pida incluirlos)
@@ -168,7 +168,7 @@ def main():
             continue
         filtered.append(r)
 
-    log(f"Repos totales: {len(repos)} | tras filtros: {len(filtered)}")
+    log(f"Total repositories: {len(repos)} | after filters: {len(filtered)}")
 
     tasks = []
     with cf.ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
@@ -201,7 +201,7 @@ def main():
                 fail += 1
                 log(f"[FAIL] {name} — {msg}")
 
-    log(f"Clonado finalizado. OK={ok}, FAIL={fail}, SKIP={skipped}")
+    log(f"Clone run finished. OK={ok}, FAIL={fail}, SKIP={skipped}")
 
 if __name__ == "__main__":
     main()

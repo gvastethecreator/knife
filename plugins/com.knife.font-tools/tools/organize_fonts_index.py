@@ -103,20 +103,20 @@ class PipelineOptions:
 
         lines = []
         if self.dedupe_exact:
-            lines.append("Fase A · Deduplicación exacta por hash")
+            lines.append("Phase A · Exact hash deduplication")
         if self.dedupe_best:
-            lines.append("Fase B · Selección de mejor versión por familia")
+            lines.append("Phase B · Best-version selection by family")
         if self.rename:
-            target = "in-place" if self.in_place_mode else "destino"
-            lines.append(f"Fase C · Renombrado y preparación de archivos ({target})")
+            target = "in-place" if self.in_place_mode else "destination"
+            lines.append(f"Phase C · Rename and prepare files ({target})")
         if self.move_style:
-            lines.append("Salida organizada por StyleClass")
+            lines.append("Output organized by StyleClass")
         if self.copy_flat:
-            lines.append("Salida plana en carpeta destino")
+            lines.append("Flat output in the destination folder")
         if self.in_place_mode:
-            lines.append("Modo in-place: renombrado en origen y archivo de duplicados")
+            lines.append("In-place mode: rename at source and archive duplicates")
         else:
-            lines.append(f"Materialización: {self.material_action}")
+            lines.append(f"Materialization: {self.material_action}")
         return lines
 
 
@@ -141,7 +141,7 @@ def input_path(prompt: str, must_exist=True) -> Path:
         p = input("> ").strip().strip('"')
         path = Path(p).expanduser()
         if must_exist and not path.exists():
-            (console.print(f"[red]No existe:[/red] {path}") if USE_RICH else print(f"No existe: {path}"))
+            (console.print(f"[red]Does not exist:[/red] {path}") if USE_RICH else print(f"Does not exist: {path}"))
             continue
         return path
 
@@ -152,23 +152,23 @@ def confirm(msg: str) -> bool:
 
 def checkbox_prompt() -> List[str]:
     opts = [
-        {"name": "Renombrar archivos (Family - Weight (- Italic).ext)", "value": "rename"},
-        {"name": "Mover a carpeta por StyleClass", "value": "move_style"},
-        {"name": "Copiar a carpeta plana (sin subcarpetas)", "value": "copy_flat"},
-        {"name": "Deduplicar por familia (mejor versión)", "value": "dedupe_best"},
-        {"name": "Detectar duplicados exactos (hash) y archivar", "value": "dedupe_exact"},
-        {"name": "Solo renombrar y archivar duplicados (in-place)", "value": "rename_archive_in_place"},
+        {"name": "Rename files (Family - Weight (- Italic).ext)", "value": "rename"},
+        {"name": "Move into StyleClass folders", "value": "move_style"},
+        {"name": "Copy into a flat folder (no subfolders)", "value": "copy_flat"},
+        {"name": "Deduplicate by family (best version)", "value": "dedupe_best"},
+        {"name": "Find exact hash duplicates and archive them", "value": "dedupe_exact"},
+        {"name": "Only rename and archive duplicates in place", "value": "rename_archive_in_place"},
     ]
     if USE_INQUIRER:
         return inquirer.checkbox(
-            message="¿Qué deseas hacer?",
+            message="What should the organizer do?",
             choices=opts,
-            instruction="↑/↓ mover, Espacio marcar, Enter continuar",
-            transformer=lambda r: ", ".join(r) if r else "Ninguna"
+            instruction="↑/↓ move, Space select, Enter continue",
+            transformer=lambda r: ", ".join(r) if r else "None"
         ).execute()
     # Fallback Y/N
-    if USE_RICH: console.print("[yellow]No se encontró InquirerPy. Usaré preguntas Sí/No.[/yellow]")
-    else: print("No se encontró InquirerPy. Usaré preguntas Sí/No.")
+    if USE_RICH: console.print("[yellow]InquirerPy was not found. Falling back to Yes/No prompts.[/yellow]")
+    else: print("InquirerPy was not found. Falling back to Yes/No prompts.")
     selected = []
     for k,v in [(o["value"], o["name"]) for o in opts]:
         ans = input(f"{v}? (y/N) > ").strip().lower()
@@ -178,66 +178,66 @@ def checkbox_prompt() -> List[str]:
 def choose_materialization() -> str:
     choices = ["copy","move","hardlink","symlink"]
     if USE_INQUIRER:
-        return inquirer.select(message="Acción de materialización:", choices=choices, default="copy").execute()
-    print("Acción de materialización (copy/move/hardlink/symlink) [copy]:")
+        return inquirer.select(message="Materialization action:", choices=choices, default="copy").execute()
+    print("Materialization action (copy/move/hardlink/symlink) [copy]:")
     v = input("> ").strip().lower() or "copy"
     return v if v in choices else "copy"
 
 def choose_collision_strategy() -> str:
     choices = [
-        ("Desambiguar con tags (TT/CFF/CFF2, Var, TTC#)", "disambiguate"),
-        ("Archivar extras (mejor versión)", "archive_best")
+        ("Disambiguate with tags (TT/CFF/CFF2, Var, TTC#)", "disambiguate"),
+        ("Archive extras (best version)", "archive_best")
     ]
     if USE_INQUIRER:
         return inquirer.select(
-            message="Colisiones de renombrado detectadas: elige estrategia",
+            message="Rename collisions detected: choose a strategy",
             choices=choices,
             default="disambiguate"
         ).execute()
-    print("Colisiones de renombrado: 'disambiguate' (por defecto) o 'archive_best':")
+    print("Rename collisions: 'disambiguate' (default) or 'archive_best':")
     v = (input("> ").strip().lower() or "disambiguate")
     return v if v in ("disambiguate","archive_best") else "disambiguate"
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Organizador de fuentes con priorización de fases y plan visible."
+        description="Font organizer with ordered phases and a visible execution plan."
     )
-    parser.add_argument("--src", help="(opcional) carpeta origen")
-    parser.add_argument("--dst", help="(opcional) carpeta destino (ignorada si se usa modo in-place)")
+    parser.add_argument("--src", help="Optional source folder")
+    parser.add_argument("--dst", help="Optional destination folder; ignored in in-place mode")
     return parser.parse_args()
 
 
 def print_intro():
     if USE_RICH:
-        console.rule("[bold]Organizador de Tipografías[/bold]")
+        console.rule("[bold]Font Organizer[/bold]")
         console.print(
-            "Renombrar | Mover por Style | Copiar plano | Dedupe exacto | Dedupe mejor versión |"
-            " Modo in-place | Colisión: desambiguar o archivar | Backup+Rollback."
+            "Rename | Move by Style | Flat copy | Exact dedupe | Best-version dedupe |"
+            " In-place mode | Collision: disambiguate or archive | Backup + rollback."
         )
     else:
-        print("=== Organizador de Tipografías ===")
+        print("=== Font Organizer ===")
 
 
 def resolve_source_path(cli_value: Optional[str]) -> Path:
     if cli_value:
         src = Path(cli_value).expanduser()
         if not src.exists():
-            raise SystemExit(f"No existe la carpeta origen: {src}")
+            raise SystemExit(f"Source folder does not exist: {src}")
         return src
-    return input_path("1) Carpeta ORIGEN (.ttf/.otf/.ttc/.otc):")
+    return input_path("1) SOURCE folder (.ttf/.otf/.ttc/.otc):")
 
 
 def resolve_destination_path(cli_value: Optional[str], options: PipelineOptions, src: Path) -> Path:
     if options.in_place_mode:
         if cli_value:
-            _warn("Se ignora --dst porque el modo in-place renombra en la carpeta origen.")
+            _warn("Ignoring --dst because in-place mode renames files in the source folder.")
         return src
 
     if cli_value:
         dst = Path(cli_value).expanduser()
     else:
-        dst = input_path("2) Carpeta DESTINO (se creará si no existe):", must_exist=False)
+        dst = input_path("2) DESTINATION folder (created if missing):", must_exist=False)
 
     ensure_dir(dst)
     return dst
@@ -245,9 +245,9 @@ def resolve_destination_path(cli_value: Optional[str], options: PipelineOptions,
 
 def collect_pipeline_options() -> PipelineOptions:
     if USE_RICH:
-        console.rule("[bold]Opciones[/bold]")
+        console.rule("[bold]Options[/bold]")
     else:
-        print("=== Opciones ===")
+        print("=== Options ===")
 
     selection = checkbox_prompt()
     options = PipelineOptions.from_selection(selection)
@@ -255,12 +255,12 @@ def collect_pipeline_options() -> PipelineOptions:
     if options.resolve_exclusive_outputs():
         if USE_INQUIRER:
             choice = inquirer.select(
-                message="Mover por Style y Copiar plano son excluyentes. Elige destino principal:",
-                choices=[("Organizar por StyleClass", "style"), ("Copia plana", "flat")],
+                message="Move by Style and Flat copy are exclusive. Choose the primary output:",
+                choices=[("Organize by StyleClass", "style"), ("Flat copy", "flat")],
                 default="flat"
             ).execute()
         else:
-            print("Mover por Style y Copiar plano son excluyentes. Escribe 'style' o 'flat' [flat]:")
+            print("Move by Style and Flat copy are exclusive. Enter 'style' or 'flat' [flat]:")
             choice = (input("> ").strip().lower() or "flat")
         if choice == "style":
             options.copy_flat = False
@@ -278,17 +278,17 @@ def collect_pipeline_options() -> PipelineOptions:
 def summarize_options(options: PipelineOptions, base_output: Path) -> None:
     lines = options.description_lines()
     location_line = (
-        f"Carpeta de trabajo: {base_output}"
-        if options.in_place_mode else f"Destino base: {base_output}"
+        f"Working folder: {base_output}"
+        if options.in_place_mode else f"Base destination: {base_output}"
     )
     if USE_RICH:
-        tree = Tree("[bold]Pipeline seleccionado[/bold]")
+        tree = Tree("[bold]Selected pipeline[/bold]")
         tree.add(location_line)
         for line in lines:
             tree.add(line)
         console.print(tree)
     else:
-        print("=== Pipeline seleccionado ===")
+        print("=== Selected pipeline ===")
         print(f"- {location_line}")
         for line in lines:
             print(f"- {line}")
@@ -404,12 +404,12 @@ class FontEntry:
 # ===== Escaneo =====
 def scan_fonts(src: Path) -> List[FontEntry]:
     files = [p for p in src.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED_EXT]
-    if not files: raise SystemExit("No se encontraron fuentes en el origen.")
+    if not files: raise SystemExit("No fonts were found in the source folder.")
     entries: List[FontEntry] = []
     if USE_RICH:
         with Progress(TextColumn("{task.description}"), BarColumn(), TextColumn("{task.completed}/{task.total}"),
                       TimeElapsedColumn(), TimeRemainingColumn(), console=console) as progress:
-            t = progress.add_task("Analizando metadatos", total=len(files))
+            t = progress.add_task("Inspecting metadata", total=len(files))
             for f in files:
                 _scan_file(f, entries)
                 progress.update(t, advance=1)
@@ -421,7 +421,7 @@ def _scan_file(f: Path, entries: List[FontEntry]):
     try:
         opened, is_coll = open_font_any(f)
     except Exception as e:
-        _warn(f"No se pudo abrir {f.name}: {e}")
+        _warn(f"Could not open {f.name}: {e}")
         return
     def handle(font: TTFont, idx=None):
         try:
@@ -437,7 +437,7 @@ def _scan_file(f: Path, entries: List[FontEntry]):
             }
             entries.append(FontEntry(f, fam, sub, full, meta, idx))
         except Exception as e:
-            _warn(f"Metadatos inválidos en {f.name}: {e}")
+            _warn(f"Invalid metadata in {f.name}: {e}")
     if isinstance(opened, TTCollection):
         for i, font in enumerate(opened.fonts): handle(font, i)
         try: opened.close()
@@ -476,12 +476,12 @@ def detect_exact_duplicates(entries: List[FontEntry]) -> Tuple[int, int]:
     if USE_RICH:
         with Progress(TextColumn("{task.description}"), BarColumn(), TextColumn("{task.completed}/{task.total}"),
                       TimeElapsedColumn(), TimeRemainingColumn(), console=console) as progress:
-            t = progress.add_task("Calculando hashes (SHA-1)", total=len(entries))
+            t = progress.add_task("Computing hashes (SHA-1)", total=len(entries))
             for e in entries:
                 try:
                     h = sha1_file(e.src)
                 except Exception as ex:
-                    _warn(f"Hash falló: {e.src} :: {ex}")
+                    _warn(f"Hash failed: {e.src} :: {ex}")
                     h = None
                 e.exact_hash = h
                 if h:
@@ -492,7 +492,7 @@ def detect_exact_duplicates(entries: List[FontEntry]) -> Tuple[int, int]:
             try:
                 h = sha1_file(e.src)
             except Exception as ex:
-                _warn(f"Hash falló: {e.src} :: {ex}")
+                _warn(f"Hash failed: {e.src} :: {ex}")
                 h = None
             e.exact_hash = h
             if h:
@@ -750,22 +750,22 @@ def preview_duplicates_exact(entries: List[FontEntry]):
             groups.setdefault(e.exact_hash, []).append(e)
     dup_groups = {h: g for h,g in groups.items() if len(g) > 1}
     if not dup_groups:
-        (console.print("[green]No hay duplicados exactos.[/green]") if USE_RICH else print("No hay duplicados exactos."))
+        (console.print("[green]There are no exact duplicates.[/green]") if USE_RICH else print("There are no exact duplicates."))
         return
     if USE_RICH:
-        console.rule("[bold]Duplicados exactos detectados[/bold]")
+        console.rule("[bold]Exact duplicates found[/bold]")
         t = Table()
         t.add_column("Grupo", style="cyan")
         t.add_column("SHA-1", overflow="fold")
-        t.add_column("Archivos")
+        t.add_column("Files")
         for i, (h, g) in enumerate(dup_groups.items(), start=1):
             files = "\n".join(str(x.src.name) for x in g)
             t.add_row(f"G{i}", h, files)
         console.print(t)
     else:
-        print("=== Duplicados exactos ===")
+        print("=== Exact duplicates ===")
         for i, (h, g) in enumerate(dup_groups.items(), start=1):
-            print(f"Grupo G{i} ({h}):")
+            print(f"Group G{i} ({h}):")
             for x in g:
                 print("  -", x.src.name)
 
@@ -788,7 +788,7 @@ def preview_plan(entries: List[FontEntry], base: Path, title: str, limit: int=20
             t2.add_row(e.reason, f"{e.src.name} → {e.dest[0]}")
         console.print(t2)
         if len(kept) > limit or len(arch) > limit:
-            console.print(f"[dim]Mostrando {min(limit, len(kept))}/{len(kept)} kept y {min(limit, len(arch))}/{len(arch)} archived…[/dim]")
+            console.print(f"[dim]Showing {min(limit, len(kept))}/{len(kept)} kept and {min(limit, len(arch))}/{len(arch)} archived…[/dim]")
     else:
         print(f"{title} → {base}")
         print("=== Kept ===")
@@ -819,7 +819,7 @@ def execute(entries: List[FontEntry], simulate: bool, action: str):
                             TextColumn("{task.completed}/{task.total}"),
                             TimeElapsedColumn(), TimeRemainingColumn(), console=console)
         prog_ctx.start()
-        task = prog_ctx.add_task(("Simulando" if simulate else "Procesando"), total=total_ops)
+        task = prog_ctx.add_task(("Simulating" if simulate else "Processing"), total=total_ops)
 
     try:
         for _, e, d in ops:
@@ -881,9 +881,9 @@ def main():
     src = resolve_source_path(args.src)
 
     if USE_RICH:
-        console.rule("[bold]Escaneo[/bold]")
+        console.rule("[bold]Scan[/bold]")
     else:
-        print("=== Escaneo ===")
+        print("=== Scan ===")
     entries = scan_fonts(src)
 
     options = collect_pipeline_options()
@@ -894,31 +894,31 @@ def main():
     # === Fase A: Duplicados exactos ===
     if options.dedupe_exact or options.in_place_mode:
         if USE_RICH:
-            console.rule("[bold]Fase A — Duplicados exactos[/bold]")
+            console.rule("[bold]Phase A — Exact duplicates[/bold]")
         else:
-            print("=== Fase A — Duplicados exactos ===")
+            print("=== Phase A — Exact duplicates ===")
         gcount, archived = detect_exact_duplicates(entries)
-        msg = f"Grupos exactos: {gcount} | Marcados para archivar: {archived}"
+        msg = f"Exact groups: {gcount} | Marked for archive: {archived}"
         (console.print(f"[cyan]{msg}[/cyan]") if USE_RICH else print(msg))
         preview_duplicates_exact(entries)
 
     # === Fase B: Mejor versión ===
     if options.dedupe_best:
         if USE_RICH:
-            console.rule("[bold]Fase B — Dedupe por mejor versión[/bold]")
+            console.rule("[bold]Phase B — Best-version dedupe[/bold]")
         else:
-            print("=== Fase B — Dedupe por mejor versión ===")
+            print("=== Phase B — Best-version dedupe ===")
         total_groups, kept_cnt, arch_cnt = apply_dedupe_best(entries)
-        msg = f"Grupos estilo: {total_groups} | Kept: {kept_cnt} | Archived: {arch_cnt}"
+        msg = f"Style groups: {total_groups} | Kept: {kept_cnt} | Archived: {arch_cnt}"
         (console.print(f"[cyan]{msg}[/cyan]") if USE_RICH else print(msg))
 
     # === Fase C: Plan de materialización/renombrado ===
     if USE_RICH:
-        console.rule("[bold]Fase C — Plan de operaciones[/bold]")
-        console.print("[dim]Prioridad: 1) move_to_archive  2) rename_in_place  3) copy/move/hardlink/symlink[/dim]")
+        console.rule("[bold]Phase C — Operation plan[/bold]")
+        console.print("[dim]Priority: 1) move_to_archive  2) rename_in_place  3) copy/move/hardlink/symlink[/dim]")
     else:
-        print("=== Fase C — Plan de operaciones ===")
-        print("Prioridad: 1) move_to_archive  2) rename_in_place  3) copy/move/hardlink/symlink")
+        print("=== Phase C — Operation plan ===")
+        print("Priority: 1) move_to_archive  2) rename_in_place  3) copy/move/hardlink/symlink")
 
     plan_materialization(entries, src_root=src, dst_root=dst, options=options)
 
@@ -934,9 +934,9 @@ def main():
             resolve_rename_collisions(entries, in_place_mode=options.in_place_mode, collision_strategy=options.collision_strategy)
 
     title = (
-        "Operaciones en ORIGEN (in-place)"
+        "Operations at SOURCE (in-place)"
         if options.in_place_mode
-        else ("Destino por Style" if options.move_style and not options.copy_flat else "Destino plano")
+        else ("Destination by Style" if options.move_style and not options.copy_flat else "Flat destination")
     )
     preview_plan(entries, output_base, title)
 
@@ -946,52 +946,52 @@ def main():
     else:
         print("=== Dry-run ===")
     done, errs = execute(entries, simulate=True, action=options.material_action)
-    (console.print(f"[green]Dry-run OK:[/green] {done} ops, {errs} errores") if USE_RICH else print(f"Dry-run: {done} ops, {errs} errores"))
+    (console.print(f"[green]Dry-run OK:[/green] {done} ops, {errs} errors") if USE_RICH else print(f"Dry-run: {done} ops, {errs} errors"))
 
-    if not confirm("¿Proceder a ejecutar realmente?"):
-        (console.print("[yellow]Cancelado.[/yellow]") if USE_RICH else print("Cancelado."))
+    if not confirm("Proceed with the real operation?"):
+        (console.print("[yellow]Canceled.[/yellow]") if USE_RICH else print("Canceled."))
         return
 
     if USE_RICH:
-        console.rule("[bold]Backup temporal[/bold]")
+        console.rule("[bold]Temporary backup[/bold]")
     else:
-        print("=== Backup temporal ===")
+        print("=== Temporary backup ===")
     backup_dir = make_backup(entries, src)
     (console.print(f"Backup: [cyan]{backup_dir}[/cyan]") if USE_RICH else print(f"Backup: {backup_dir}"))
 
     if USE_RICH:
-        console.rule("[bold]Ejecución[/bold]")
+        console.rule("[bold]Execution[/bold]")
     else:
-        print("=== Ejecución ===")
+        print("=== Execution ===")
     done_real, errs_real = execute(entries, simulate=False, action=options.material_action)
 
     csv_path = write_csv(entries, output_base)
 
     if USE_RICH:
-        console.rule("[bold]Resumen[/bold]")
-        console.print(f"Operaciones: {done_real} | Errores: {errs_real}")
-        console.print(f"Estrategia de colisión: [cyan]{options.collision_strategy or 'n/a'}[/cyan]")
-        console.print(f"Índice CSV: [cyan]{csv_path}[/cyan]")
+        console.rule("[bold]Summary[/bold]")
+        console.print(f"Operations: {done_real} | Errors: {errs_real}")
+        console.print(f"Collision strategy: [cyan]{options.collision_strategy or 'n/a'}[/cyan]")
+        console.print(f"CSV index: [cyan]{csv_path}[/cyan]")
     else:
-        print("=== Resumen ===")
-        print(f"Operaciones: {done_real} | Errores: {errs_real}")
-        print(f"Estrategia de colisión: {options.collision_strategy or 'n/a'}")
-        print(f"Índice CSV: {csv_path}")
+        print("=== Summary ===")
+        print(f"Operations: {done_real} | Errors: {errs_real}")
+        print(f"Collision strategy: {options.collision_strategy or 'n/a'}")
+        print(f"CSV index: {csv_path}")
 
     if errs_real == 0:
         try:
             shutil.rmtree(backup_dir, ignore_errors=True)
             if USE_RICH:
-                console.print("[green]Backup temporal eliminado.[/green]")
+                console.print("[green]Temporary backup removed.[/green]")
         except Exception as ex:
-            _warn(f"No se pudo eliminar backup temporal: {ex}")
+            _warn(f"Could not remove temporary backup: {ex}")
     else:
-        _warn("Hubo errores. El backup se conserva para rollback manual si hiciera falta.")
+        _warn("Errors occurred. The backup is being kept for a manual rollback if needed.")
 
 if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        if USE_RICH: console.print("\n[red]Interrumpido.[/red]")
-        else: print("\nInterrumpido.")
+        if USE_RICH: console.print("\n[red]Interrupted.[/red]")
+        else: print("\nInterrupted.")
         sys.exit(1)

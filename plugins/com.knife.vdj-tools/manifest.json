@@ -3,7 +3,7 @@
     "name": "VDJ Tools",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Utilidades VirtualDJ con GUI para stems y flujos relacionados.",
+    "description": "VirtualDJ utilities with a GUI for stems and related workflows.",
     "context_menu": {
         "target": [
             "audio/mpeg",

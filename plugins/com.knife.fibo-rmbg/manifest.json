@@ -1,9 +1,9 @@
 {
     "id": "com.knife.fibo-rmbg",
-    "name": "Remover Fondo (Suite RMBG)",
+    "name": "Remove Background (RMBG Suite)",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Remueve el fondo con varios modelos RMBG y permite uso CLI o GUI con configuración persistente.",
+    "description": "Removes backgrounds with multiple RMBG models through a CLI or GUI with persistent configuration.",
     "context_menu": {
         "target": [
             "image/png",
@@ -12,7 +12,7 @@
             "image/bmp",
             "image/tiff"
         ],
-        "label": "🪄 Knife: Remover Fondo (Suite RMBG)",
+        "label": "🪄 Knife: Remove Background (RMBG Suite)",
         "icon": null
     },
     "environment": {

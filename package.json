@@ -2,7 +2,18 @@
   "name": "knife-workspace",
   "private": true,
   "version": "0.1.0",
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=11.20.0"
+  },
   "scripts": {
+    "hub:dev": "pnpm --dir hub run dev",
+    "hub:typecheck": "pnpm --dir hub run typecheck",
+    "hub:build": "pnpm --dir hub run build",
+    "doctor:quick": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/knife-doctor.ps1 -Quick",
+    "doctor:frontend": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/knife-doctor.ps1 -Frontend",
+    "doctor": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/knife-doctor.ps1 -Full",
     "native:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/setup-native-sdk.ps1",
     "native:doctor": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/native-hub.ps1 Doctor",
     "native:check": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/native-hub.ps1 Check",
@@ -11,6 +22,6 @@
     "native:package": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/native-hub.ps1 Package"
   },
   "devDependencies": {
-    "@native-sdk/cli": "0.4.0"
+    "@native-sdk/cli": "0.9.0"
   }
 }

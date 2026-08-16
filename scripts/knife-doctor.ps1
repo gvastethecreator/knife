@@ -89,7 +89,7 @@ try {
         Invoke-DoctorStep "Hub frontend build" {
             Push-Location (Join-Path $RepoRoot "hub")
             try {
-                bun run build
+                pnpm run build
             }
             finally {
                 Pop-Location

@@ -28,7 +28,7 @@ def extract_vdjstems(path: str, dest: str | None = None, dry_run: bool = False) 
     - En dry-run, sólo muestra comandos que se ejecutarían.
     """
     if not os.path.exists(path):
-        print(colored("Path inválido.", 'red'))
+        print(colored("Invalid path.", 'red'))
         return
     dest_path = dest or os.path.join(path, 'extracted')
     if not dry_run and not os.path.exists(dest_path):
@@ -50,34 +50,34 @@ def extract_vdjstems(path: str, dest: str | None = None, dry_run: bool = False) 
                     '-map', '0:a:4', '-c', 'copy', f'{base}_Kick.m4a'
                 ]
                 if dry_run:
-                    print(colored(f"DRY-RUN extraería stems de: {file_path}", 'cyan'))
+                    print(colored(f"DRY-RUN would extract stems from: {file_path}", 'cyan'))
                     continue
                 try:
                     subprocess.run(cmd, check=True)
-                    print(colored(f"Archivo: {file}", 'green'))
-                    print(colored("Flujos de audio extraídos en formato m4a", 'green'))
+                    print(colored(f"File: {file}", 'green'))
+                    print(colored("Audio streams extracted in M4A format", 'green'))
                     if send2trash is not None:
                         send2trash.send2trash(file_path)
-                        print(colored(f"Archivo {file} movido a la papelera de reciclaje", 'green'))
+                        print(colored(f"Moved {file} to the Recycle Bin", 'green'))
                     else:
-                        print(colored("send2trash no disponible; no se movió a papelera", 'yellow'))
+                        print(colored("send2trash is unavailable; the file was not moved to the Recycle Bin", 'yellow'))
                 except FileNotFoundError:
-                    print(colored("ffmpeg no está en el PATH.", 'red'))
+                    print(colored("ffmpeg is not available on PATH.", 'red'))
                     return
                 except subprocess.CalledProcessError as e:
-                    print(colored(f"Error de ffmpeg en {file}: {e}", 'red'))
+                    print(colored(f"ffmpeg failed for {file}: {e}", 'red'))
                 except Exception as e:
-                    print(colored(f"Error al analizar el archivo {file}: {str(e)}", 'red'))
+                    print(colored(f"Could not inspect {file}: {str(e)}", 'red'))
 
     if found == 0:
-        print(colored("No se encontraron archivos .vdjstems", 'yellow'))
+        print(colored("No .vdjstems files were found", 'yellow'))
 
 
 def cli(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Extrae stems de archivos .vdjstems usando ffmpeg")
-    parser.add_argument("--path", help="Directorio base a procesar")
-    parser.add_argument("--dest", help="Directorio destino para los m4a (por defecto, 'extracted' dentro de path)")
-    parser.add_argument("--dry-run", action="store_true", help="Simula extracción sin ejecutar ffmpeg ni mover a papelera")
+    parser = argparse.ArgumentParser(description="Extract stems from .vdjstems files with ffmpeg")
+    parser.add_argument("--path", help="Base directory to process")
+    parser.add_argument("--dest", help="Destination for M4A files; defaults to an 'extracted' folder under the source path")
+    parser.add_argument("--dry-run", action="store_true", help="Preview without running ffmpeg or moving files to the Recycle Bin")
     args = parser.parse_args(argv)
 
     if args.path:
@@ -85,7 +85,7 @@ def cli(argv=None) -> int:
         return 0
 
     # Modo interactivo por defecto
-    path = input("Ingresa el path: ")
+    path = input("Enter the path: ")
     extract_vdjstems(path, dest=None, dry_run=args.dry_run)
     return 0
 

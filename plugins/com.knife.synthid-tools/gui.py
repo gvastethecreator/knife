@@ -19,9 +19,9 @@ from synthid_service import (
 
 PLUGIN_DIR = plugin_dir_from_env()
 MODES = [
-    ("Detectar solamente", "detect_only"),
-    ("Remover solamente", "remove_only"),
-    ("Detectar y remover", "detect_and_remove"),
+    ("Detect only", "detect_only"),
+    ("Remove only", "remove_only"),
+    ("Detect and remove", "detect_and_remove"),
 ]
 STRENGTHS = [
     ("Gentle", "gentle"),
@@ -34,16 +34,16 @@ STRENGTHS = [
 def _summary_markdown(config: dict) -> str:
     repo_dir = resolve_repo_dir(PLUGIN_DIR, config)
     lines = [
-        "**Uso previsto:** investigación y educación, no comercial.",
+        "**Intended use:** research and education, non-commercial.",
         f"**Repo reverse-SynthID:** `{repo_dir}`",
-        f"**Descarga automática:** `{config['auto_download_repo']}`",
-        f"**Modo por defecto:** `{config['default_mode']}`",
+        f"**Automatic download:** `{config['auto_download_repo']}`",
+        f"**Default mode:** `{config['default_mode']}`",
         f"**Bypass strength:** `{config['bypass_strength']}`",
-        f"**Omitir bypass si no se detecta:** `{config['skip_bypass_when_not_detected']}`",
+        f"**Skip bypass when not detected:** `{config['skip_bypass_when_not_detected']}`",
         f"**Codebook detector:** `{config['detect_codebook_path'] or 'auto (repo/artifacts/codebook/robust_codebook.pkl)'}`",
         f"**Codebook bypass:** `{config['bypass_codebook_path'] or 'auto (repo/artifacts/spectral_codebook_v3.npz)'}`",
-        f"**Sufijo salida:** `{config['output_suffix']}`",
-        f"**Sufijo reporte:** `{config['report_suffix']}`",
+        f"**Output suffix:** `{config['output_suffix']}`",
+        f"**Report suffix:** `{config['report_suffix']}`",
         f"**GUI:** `http://{config['launch_host']}:{config['launch_port']}`",
     ]
     return "\n\n".join(lines)
@@ -100,7 +100,7 @@ def save_form_values(
         "share": bool(share),
     }
     path = save_config(PLUGIN_DIR, config)
-    return _summary_markdown(config), f"Configuración guardada en `{path}`"
+    return _summary_markdown(config), f"Configuration saved to `{path}`"
 
 
 def ensure_repo_from_gui(
@@ -126,12 +126,12 @@ def ensure_repo_from_gui(
     except SynthIDPluginError as error:
         raise gr.Error(str(error)) from error
 
-    return str(repo_path), "\n".join(events) or "Repo ya estaba listo."
+    return str(repo_path), "\n".join(events) or "The repository was already ready."
 
 
 def run_from_gui(image_path: str | None, mode: str, strength: str, force_download: bool):
     if not image_path:
-        raise gr.Error("Selecciona una imagen primero.")
+        raise gr.Error("Select an image first.")
 
     config = load_config(PLUGIN_DIR)
     events: list[str] = []
@@ -162,24 +162,24 @@ def run_from_gui(image_path: str | None, mode: str, strength: str, force_downloa
     combined_log = "\n\n".join(section for section in ["\n".join(events), detection_log, bypass_log] if section.strip())
 
     summary_lines = [
-        f"**Modo:** `{result.mode}`",
+        f"**Mode:** `{result.mode}`",
         f"**Strength:** `{result.strength}`",
         f"**Repo:** `{result.repo_dir}`",
-        f"**Reporte:** `{result.report_path}`",
-        f"**Salida limpia:** `{result.output_path or 'no generada'}`",
-        f"**Bypass omitido:** `{result.skipped_bypass}`",
-        f"**SynthID detectado:** `{result.detected_watermark}`",
-        f"**Bypass confirmado:** `{result.bypass_confirmed}`",
+        f"**Report:** `{result.report_path}`",
+        f"**Clean output:** `{result.output_path or 'not generated'}`",
+        f"**Bypass skipped:** `{result.skipped_bypass}`",
+        f"**SynthID detected:** `{result.detected_watermark}`",
+        f"**Bypass confirmed:** `{result.bypass_confirmed}`",
     ]
     detection = result_dict.get("detection") or {}
     bypass = result_dict.get("bypass") or {}
     if detection.get("parsed"):
-        summary_lines.append(f"**Detección parseada:** `{detection['parsed']}`")
+        summary_lines.append(f"**Parsed detection:** `{detection['parsed']}`")
     if bypass.get("parsed"):
-        summary_lines.append(f"**Bypass parseado:** `{bypass['parsed']}`")
+        summary_lines.append(f"**Parsed bypass:** `{bypass['parsed']}`")
     if result.warnings:
         warning_block = "\n".join(f"- {warning}" for warning in result.warnings)
-        summary_lines.append(f"**Advertencias:**\n{warning_block}")
+        summary_lines.append(f"**Warnings:**\n{warning_block}")
 
     return (
         preview,
@@ -194,34 +194,34 @@ def run_from_gui(image_path: str | None, mode: str, strength: str, force_downloa
 with gr.Blocks(title="Knife SynthID Tools") as demo:
     gr.Markdown(
         "# Knife SynthID Tools\n\n"
-        "Integra `reverse-SynthID` para **detectar** y **remover** watermark SynthID.\n\n"
-        "> Nota legal: el proyecto upstream se licencia para **investigación/educación** y **uso no comercial**."
+        "Integrates `reverse-SynthID` to **detect** and **remove** SynthID watermarks.\n\n"
+        "> Legal note: the upstream project is licensed for **research/education** and **non-commercial use**."
     )
 
     with gr.Tabs():
-        with gr.Tab("Configuración"):
+        with gr.Tab("Configuration"):
             with gr.Row():
                 with gr.Column():
-                    repo_dir = gr.Textbox(label="Ruta local de reverse-SynthID (opcional)")
-                    repo_zip_url = gr.Textbox(label="ZIP URL para descarga automática")
-                    auto_download_repo = gr.Checkbox(label="Descargar repo automáticamente si falta")
-                    detect_codebook_path = gr.Textbox(label="Ruta manual al robust_codebook.pkl (opcional)")
-                    bypass_codebook_path = gr.Textbox(label="Ruta manual al spectral_codebook_v3.npz (opcional)")
-                    default_mode = gr.Dropdown(choices=MODES, label="Modo por defecto")
-                    skip_bypass_when_not_detected = gr.Checkbox(label="Omitir bypass si el detector dice que no hay SynthID")
-                    bypass_strength = gr.Dropdown(choices=STRENGTHS, label="Bypass strength por defecto")
-                    output_suffix = gr.Textbox(label="Sufijo del archivo limpio")
-                    report_suffix = gr.Textbox(label="Sufijo del reporte JSON")
+                    repo_dir = gr.Textbox(label="Local reverse-SynthID path (optional)")
+                    repo_zip_url = gr.Textbox(label="ZIP URL for automatic download")
+                    auto_download_repo = gr.Checkbox(label="Download the repository automatically when missing")
+                    detect_codebook_path = gr.Textbox(label="Manual robust_codebook.pkl path (optional)")
+                    bypass_codebook_path = gr.Textbox(label="Manual spectral_codebook_v3.npz path (optional)")
+                    default_mode = gr.Dropdown(choices=MODES, label="Default mode")
+                    skip_bypass_when_not_detected = gr.Checkbox(label="Skip bypass when the detector finds no SynthID")
+                    bypass_strength = gr.Dropdown(choices=STRENGTHS, label="Default bypass strength")
+                    output_suffix = gr.Textbox(label="Clean file suffix")
+                    report_suffix = gr.Textbox(label="JSON report suffix")
                     launch_host = gr.Textbox(label="Host GUI")
-                    launch_port = gr.Number(label="Puerto GUI", precision=0)
-                    share = gr.Checkbox(label="Compartir públicamente con Gradio")
-                    save_button = gr.Button("Guardar configuración", variant="primary")
-                    ensure_button = gr.Button("Verificar / descargar reverse-SynthID")
+                    launch_port = gr.Number(label="GUI port", precision=0)
+                    share = gr.Checkbox(label="Share publicly with Gradio")
+                    save_button = gr.Button("Save configuration", variant="primary")
+                    ensure_button = gr.Button("Verify / download reverse-SynthID")
                 with gr.Column():
                     config_summary = gr.Markdown()
                     save_status = gr.Markdown()
-                    resolved_repo = gr.Textbox(label="Repo resuelto")
-                    ensure_log = gr.Textbox(label="Log de verificación", lines=12)
+                    resolved_repo = gr.Textbox(label="Resolved repository")
+                    ensure_log = gr.Textbox(label="Verification log", lines=12)
 
             save_button.click(
                 save_form_values,
@@ -248,20 +248,20 @@ with gr.Blocks(title="Knife SynthID Tools") as demo:
                 outputs=[resolved_repo, ensure_log],
             )
 
-        with gr.Tab("Ejecución GUI"):
+        with gr.Tab("GUI run"):
             with gr.Row():
                 with gr.Column():
-                    image_input = gr.Image(type="filepath", label="Imagen de entrada")
-                    runtime_mode = gr.Dropdown(choices=MODES, value="detect_and_remove", label="Modo")
+                    image_input = gr.Image(type="filepath", label="Input image")
+                    runtime_mode = gr.Dropdown(choices=MODES, value="detect_and_remove", label="Mode")
                     runtime_strength = gr.Dropdown(choices=STRENGTHS, value="aggressive", label="Bypass strength")
-                    force_download = gr.Checkbox(label="Forzar re-descarga de reverse-SynthID")
-                    run_button = gr.Button("Ejecutar pipeline", variant="primary")
-                    output_path = gr.Textbox(label="Ruta imagen limpia")
-                    report_path = gr.Textbox(label="Ruta reporte JSON")
+                    force_download = gr.Checkbox(label="Force reverse-SynthID download")
+                    run_button = gr.Button("Run pipeline", variant="primary")
+                    output_path = gr.Textbox(label="Clean image path")
+                    report_path = gr.Textbox(label="JSON report path")
                 with gr.Column():
-                    image_output = gr.Image(type="pil", label="Preview de salida")
+                    image_output = gr.Image(type="pil", label="Output preview")
                     run_log = gr.Textbox(label="Log", lines=18)
-                    result_json = gr.Code(label="Resultado estructurado", language="json")
+                    result_json = gr.Code(label="Structured result", language="json")
                     runtime_summary = gr.Markdown()
 
             run_button.click(

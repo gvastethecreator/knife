@@ -151,9 +151,9 @@ def process_files(directory, dry_run: bool = False):
     print(colored("🏁 Renaming process completed.", "cyan"))
 
 def cli(args=None) -> int:
-    parser = argparse.ArgumentParser(description="Renombrador masivo de imágenes por metadata")
-    parser.add_argument("path", nargs="?", help="Ruta del directorio a procesar")
-    parser.add_argument("--dry-run", action="store_true", help="No aplica cambios, solo simula")
+    parser = argparse.ArgumentParser(description="Bulk image renamer driven by metadata")
+    parser.add_argument("path", nargs="?", help="Directory path to process")
+    parser.add_argument("--dry-run", action="store_true", help="Preview without applying changes")
     ns = parser.parse_args(args=args)
 
     if ns.path:

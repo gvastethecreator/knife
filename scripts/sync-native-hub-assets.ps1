@@ -27,7 +27,10 @@ function Assert-InRepo {
 Push-Location $HubRoot
 try {
     if (-not $SkipBuild) {
-        bun run build
+        pnpm run build
+        if ($LASTEXITCODE -ne 0) {
+            throw "Hub build exited with code $LASTEXITCODE."
+        }
     }
 }
 finally {

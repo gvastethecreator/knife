@@ -1,12 +1,12 @@
 {
     "title": "Knife Text Tools",
-    "description": "Manipulación de tags, captions y archivos TXT.",
+    "description": "Tag, caption, and TXT file manipulation.",
     "tools": [
         {
             "key": "tagmerger-addtag",
             "label": "Tag Merger Add Tag",
             "script": "tools/tagmerger-addtag.py",
-            "description": "Añade un tag después de la primera coma en archivos TXT.",
+            "description": "Adds a tag after the first comma in TXT files.",
             "default_args": "\"{{input_path}}\" NUEVO_TAG",
             "recommended_mode": "captured"
         },
@@ -22,7 +22,7 @@
             "key": "txt100",
             "label": "TXT100",
             "script": "tools/txt100.py",
-            "description": "Divide archivos TXT en chunks con interfaz TUI.",
+            "description": "Splits TXT files into chunks through a TUI.",
             "default_args": "",
             "recommended_mode": "terminal"
         },
@@ -30,7 +30,7 @@
             "key": "wdtag",
             "label": "WDTag",
             "script": "tools/wdtag.py",
-            "description": "Unifica múltiples TXT en uno solo eliminando duplicados.",
+            "description": "Merges multiple TXT files into one while removing duplicates.",
             "default_args": "",
             "recommended_mode": "terminal"
         }

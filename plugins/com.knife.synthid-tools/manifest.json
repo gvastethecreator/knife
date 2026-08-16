@@ -3,7 +3,7 @@
     "name": "SynthID Tools",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Detecta y remueve marcas SynthID usando reverse-SynthID, con CLI y GUI local.",
+    "description": "Detects and removes SynthID watermarks with reverse-SynthID through a local CLI and GUI.",
     "context_menu": {
         "target": [
             "image/png",

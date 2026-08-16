@@ -10,22 +10,22 @@ from synthid_service import SynthIDPluginError, emit_cli_progress, plugin_dir_fr
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Knife SynthID Tools")
-    parser.add_argument("input_path", help="Ruta de la imagen a analizar")
+    parser.add_argument("input_path", help="Path of the image to inspect")
     parser.add_argument(
         "--mode",
         choices=["detect_only", "remove_only", "detect_and_remove"],
-        help="Modo de ejecución. Si no se indica, usa config.json.",
+        help="Execution mode. Defaults to config.json when omitted.",
     )
     parser.add_argument(
         "--strength",
         choices=["gentle", "moderate", "aggressive", "maximum"],
-        help="Fuerza del bypass V3. Si no se indica, usa config.json.",
+        help="V3 bypass strength. Defaults to config.json when omitted.",
     )
-    parser.add_argument("--output-dir", help="Carpeta de salida para imagen limpia y reporte")
-    parser.add_argument("--repo-dir", help="Ruta local a reverse-SynthID")
-    parser.add_argument("--detect-codebook", help="Ruta al robust_codebook.pkl")
-    parser.add_argument("--bypass-codebook", help="Ruta al spectral_codebook_v3.npz")
-    parser.add_argument("--force-download", action="store_true", help="Vuelve a descargar reverse-SynthID")
+    parser.add_argument("--output-dir", help="Output folder for the cleaned image and report")
+    parser.add_argument("--repo-dir", help="Local path to reverse-SynthID")
+    parser.add_argument("--detect-codebook", help="Path to robust_codebook.pkl")
+    parser.add_argument("--bypass-codebook", help="Path to spectral_codebook_v3.npz")
+    parser.add_argument("--force-download", action="store_true", help="Download reverse-SynthID again")
     return parser
 
 
@@ -68,9 +68,9 @@ def main() -> int:
         print(f"KNIFE_ERROR:{error}", flush=True)
         return 1
 
-    print(f"KNIFE_STATUS:Reporte JSON: {result.report_path}", flush=True)
+    print(f"KNIFE_STATUS:JSON report: {result.report_path}", flush=True)
     for warning in result.warnings:
-        print(f"KNIFE_STATUS:Advertencia: {warning}", flush=True)
+        print(f"KNIFE_STATUS:Warning: {warning}", flush=True)
     if result.output_path:
         print(f"KNIFE_SUCCESS:{result.output_path}", flush=True)
     else:

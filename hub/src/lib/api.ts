@@ -1,16 +1,17 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { HubContext, OperationResult, PluginSummary } from '../types';
+import { isTauriRuntime } from './runtime';
 
 const demoPlugins: PluginSummary[] = [
   {
     id: 'com.knife.fibo-rmbg',
-    name: 'Remover Fondo (Suite RMBG)',
+    name: 'Remove Background (RMBG Suite)',
     version: '0.1.0',
-    description: 'Remueve el fondo con modelos RMBG locales y deja un PNG junto al archivo original.',
+    description: 'Removes the background with local RMBG models and writes a PNG next to the original file.',
     environmentType: 'python',
     environmentState: 'missing',
     registered: false,
-    contextMenuLabel: 'Knife: Remover Fondo (Suite RMBG)',
+    contextMenuLabel: 'Knife: Remove Background (RMBG Suite)',
     targets: ['image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff'],
     path: 'D:\\DEV\\knife\\plugins\\com.knife.fibo-rmbg',
     hasGui: true,
@@ -22,7 +23,7 @@ const demoPlugins: PluginSummary[] = [
     id: 'com.knife.echo',
     name: 'Echo Metadata',
     version: '0.1.0',
-    description: 'Canary liviano: genera un JSON de metadata para probar Knife sin dependencias pesadas.',
+    description: 'Lightweight canary that writes a metadata JSON file to test Knife without heavy dependencies.',
     environmentType: 'python',
     environmentState: 'ready',
     registered: true,
@@ -36,13 +37,13 @@ const demoPlugins: PluginSummary[] = [
   },
   {
     id: 'com.knife.extract-audio',
-    name: 'Extraer Audio (FFmpeg)',
+    name: 'Extract Audio (FFmpeg)',
     version: '0.1.0',
-    description: 'Extrae audio desde video usando FFmpeg del sistema.',
+    description: 'Extracts audio from video with the system FFmpeg installation.',
     environmentType: 'system',
     environmentState: 'ready',
     registered: false,
-    contextMenuLabel: 'Knife: Extraer Audio',
+    contextMenuLabel: 'Knife: Extract Audio',
     targets: ['video/mp4', 'video/x-msvideo', 'video/quicktime', 'video/x-matroska'],
     path: 'D:\\DEV\\knife\\plugins\\com.knife.extract-audio',
     hasGui: true,
@@ -54,27 +55,18 @@ const demoPlugins: PluginSummary[] = [
 
 let demoPluginState = demoPlugins.map((plugin) => ({ ...plugin }));
 
-export const isTauriRuntime = () => {
-  return typeof window !== 'undefined' && Boolean((window as any).__TAURI_INTERNALS__?.invoke);
-};
-
 async function call<T>(command: string, args?: Record<string, unknown>, fallback?: T): Promise<T> {
   if (!isTauriRuntime()) {
     if (fallback !== undefined) return fallback;
     return {
-      title: 'Modo demo',
-      message: `Accion simulada: ${command}`,
-      details: ['Ejecuta Knife Hub dentro de Tauri para aplicar cambios reales.'],
+      title: 'Demo mode',
+      message: `Simulated action: ${command}`,
+      details: ['Run Knife Hub inside Tauri to apply real changes.'],
     } as T;
   }
 
   return invoke<T>(command, args);
 }
-
-export const getWindowLabel = () => {
-  if (typeof window === 'undefined') return 'main';
-  return (window as any).__TAURI_INTERNALS__?.metadata?.currentWindow?.label ?? 'main';
-};
 
 function demoResult(title: string, message: string, details: string[] = []): OperationResult {
   return { title, message, details };
@@ -135,8 +127,4 @@ export const runPluginFromPath = (pluginId: string, filePath: string) => {
     );
   }
   return call<OperationResult>('run_plugin_from_path', { pluginId, filePath });
-};
-export const closeOverlay = () => {
-  if (!isTauriRuntime()) return Promise.resolve();
-  return invoke<void>('close_overlay');
 };

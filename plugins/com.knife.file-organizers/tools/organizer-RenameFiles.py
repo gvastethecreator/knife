@@ -1,14 +1,14 @@
-"""Renombra archivos en una carpeta capitalizando todas las palabras excepto la primera.
+"""Rename files by capitalizing every word except the first.
 
-Mantiene la extensión original y evita colisiones añadiendo sufijo numérico.
-Genera un reporte 'renamed_files.txt' con los nuevos nombres (sin extensiones).
+Keep the original extension and avoid collisions with a numeric suffix.
+Write the new names, without extensions, to ``renamed_files.txt``.
 """
 
-"""Renombra archivos en una carpeta, capitalizando palabras (excepto la primera).
+"""Rename files in a folder by capitalizing every word except the first.
 
-Modos:
-- Interactivo (por defecto): pide carpeta y renombra.
-- CLI: <path> [--dry-run] para simular sin escribir cambios.
+Modes:
+- Interactive (default): ask for a folder and rename its files.
+- CLI: <path> [--dry-run] to preview changes without writing them.
 """
 
 import os
@@ -53,7 +53,7 @@ def run(folder_path: str, dry_run: bool = False) -> set[str]:
 
         new_file_path = os.path.join(folder_path, new_filename + file_extension)
         # Log de acción
-        print(f"Renombrando '{filename}' a '{new_filename + file_extension}'")
+        print(f"Renaming '{filename}' to '{new_filename + file_extension}'")
         if not dry_run:
             os.rename(old_file_path, new_file_path)
 
@@ -62,21 +62,21 @@ def run(folder_path: str, dry_run: bool = False) -> set[str]:
             for renamed_file in renamed_files:
                 file.write(renamed_file + "\n")
 
-    print("Proceso de renombrado completado.")
+    print("Rename completed.")
     return renamed_files
 
 
 def cli(args=None) -> int:
-    parser = argparse.ArgumentParser(description="Renombra archivos capitalizando palabras (excepto la primera)")
-    parser.add_argument("path", nargs="?", help="Carpeta a procesar")
-    parser.add_argument("--dry-run", action="store_true", help="Simula sin renombrar ni escribir reporte")
+    parser = argparse.ArgumentParser(description="Rename files by capitalizing every word except the first")
+    parser.add_argument("path", nargs="?", help="Folder to process")
+    parser.add_argument("--dry-run", action="store_true", help="Preview without renaming or writing a report")
     ns = parser.parse_args(args=args)
 
     if ns.path:
         run(ns.path, dry_run=ns.dry_run)
         return 0
 
-    folder_path = input("Introduce la ruta de la carpeta: ")
+    folder_path = input("Enter the folder path: ")
     run(folder_path)
     return 0
 

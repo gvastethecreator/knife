@@ -1,4 +1,4 @@
-"""GUI for com.knife.extract-audio — extrae audio de video usando FFmpeg."""
+"""GUI for com.knife.extract-audio — extract audio from video with FFmpeg."""
 from __future__ import annotations
 
 import os
@@ -13,11 +13,11 @@ PLUGIN_DIR = Path(__file__).resolve().parent
 
 def extract_audio(video_path: str, output_format: str) -> tuple[str, str]:
     if not video_path or not video_path.strip():
-        raise gr.Error("Selecciona un archivo de video primero.")
+        raise gr.Error("Select a video file first.")
 
     path = Path(video_path).resolve()
     if not path.exists():
-        raise gr.Error(f"Archivo no encontrado: {path}")
+        raise gr.Error(f"File not found: {path}")
 
     output_path = path.with_suffix(f".{output_format}")
 
@@ -40,23 +40,23 @@ def extract_audio(video_path: str, output_format: str) -> tuple[str, str]:
     if result.returncode == 0:
         return str(output_path), log
     else:
-        raise gr.Error(f"FFmpeg falló con código {result.returncode}. Revisa el log.")
+        raise gr.Error(f"FFmpeg failed with code {result.returncode}. Check the log.")
 
 
 with gr.Blocks(title="Knife Extract Audio") as demo:
-    gr.Markdown("# Knife Extract Audio\nExtrae el audio de un archivo de video con FFmpeg.")
+    gr.Markdown("# Knife Extract Audio\nExtract audio from a video file with FFmpeg.")
     video_input = gr.Textbox(
-        label="Ruta del video",
+        label="Video path",
         value=os.environ.get("KNIFE_FILE_PATH", ""),
-        placeholder="Ruta absoluta del archivo de video",
+        placeholder="Absolute path of the video file",
     )
     format_selector = gr.Dropdown(
         choices=["mp3", "wav", "aac", "flac", "ogg", "m4a"],
         value="mp3",
-        label="Formato de salida",
+        label="Output format",
     )
-    run_button = gr.Button("Extraer Audio", variant="primary")
-    output_path = gr.Textbox(label="Archivo de salida")
+    run_button = gr.Button("Extract audio", variant="primary")
+    output_path = gr.Textbox(label="Output file")
     run_log = gr.Textbox(label="Log FFmpeg", lines=12)
     run_button.click(
         extract_audio,

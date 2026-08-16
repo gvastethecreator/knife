@@ -12,7 +12,7 @@ Extrae 4 frames aleatorios de cada video MP4/GIF.
 - **Salida**: PNG en subcarpeta `extract/`
 - **Dependencias**: `opencv-python`, `tqdm`, `termcolor`
 
-### `mp4-aspect-ratio-organizer.py` / `mp4-aspect-ratio.py`
+### `mp4-aspect-ratio-organizer.py`
 
 Organiza videos en carpetas según aspect ratio.
 
@@ -28,7 +28,7 @@ Analiza videos y añade tags [bn] o [color] al nombre del archivo.
 - **Entrada**: Directorio + tolerancia numérica
 - **Dependencias**: `opencv-python`, `moviepy`, `colorama`
 
-### `mp4-loop30-procesor2.py` / `mp4-loops30-processor.py`
+### `mp4-loops30-processor.py`
 
 Procesa videos creando loops y removiendo audio.
 
@@ -37,14 +37,14 @@ Procesa videos creando loops y removiendo audio.
   - 30-60s: duplicar
   - ≥60s: sin cambios
 - **Salida**: Carpeta `processed/`, errores en `processed/with errors/`
-- **Dependencias**: `moviepy`, `tqdm`, `termcolor`
+- **Dependencias**: `moviepy`
 
 ## Uso rápido
 
 ```bash
 # Instalar dependencias
-pip install opencv-python moviepy tqdm termcolor colorama
+python -m pip install -r requirements.txt
 
 # Ejecutar cualquier script
-python video-tools/script_name.py
+python tools/script_name.py
 ```

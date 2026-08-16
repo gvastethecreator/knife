@@ -90,15 +90,15 @@ def tool_details(mapping: dict[str, Any], tool_key: str) -> str:
     lines = [
         f"## {tool['label']}",
         "",
-        tool.get("description", "Sin descripción."),
+        tool.get("description", "No description."),
         "",
         f"- Script: `{tool['script']}`",
-        f"- Modo recomendado: `{tool.get('recommended_mode', 'captured')}`",
+        f"- Recommended mode: `{tool.get('recommended_mode', 'captured')}`",
     ]
     if tool.get("example_args"):
-        lines.append(f"- Ejemplo args: `{tool['example_args']}`")
+        lines.append(f"- Example arguments: `{tool['example_args']}`")
     if tool.get("notes"):
-        lines.append(f"- Nota: {tool['notes']}")
+        lines.append(f"- Note: {tool['notes']}")
     return "\n".join(lines)
 
 
@@ -132,7 +132,7 @@ def run_tool(
             )
         else:
             subprocess.Popen(["sh", "-lc", joined], cwd=working_dir)
-        return "Se abrió la herramienta en una terminal separada.", joined
+        return "The tool opened in a separate terminal.", joined
 
     result = subprocess.run(
         command,
@@ -180,7 +180,7 @@ def build_app(plugin_dir: Path, selected_file: str | None = None):
             "share": bool(share),
         }
         path = save_json(plugin_dir / "config.json", new_config)
-        return f"Configuración guardada en `{path}`"
+        return f"Configuration saved to `{path}`"
 
     def run_selected(tool_key, input_path, extra_args, run_in_terminal):
         _catalog, current_config, _tools, current_mapping = normalize_options(plugin_dir)
@@ -190,21 +190,21 @@ def build_app(plugin_dir: Path, selected_file: str | None = None):
     with gr.Blocks(title=catalog.get("title", plugin_dir.name)) as demo:
         gr.Markdown(f"# {catalog.get('title', plugin_dir.name)}\n\n{catalog.get('description', '')}")
         with gr.Tabs():
-            with gr.Tab("Configuración"):
+            with gr.Tab("Configuration"):
                 tool_info = gr.Markdown(tool_details(mapping, default_tool) if default_tool else "")
                 tool_selector = gr.Dropdown(
                     choices=[(tool["label"], tool["key"]) for tool in tools],
                     value=default_tool,
-                    label="Herramienta",
+                    label="Tool",
                 )
                 python_command = gr.Textbox(label="Python command", value=config["python_command"])
-                default_working_directory = gr.Textbox(label="Working directory por defecto", value=config["default_working_directory"])
-                default_terminal_mode = gr.Checkbox(label="Abrir en terminal por defecto", value=config["default_terminal_mode"])
+                default_working_directory = gr.Textbox(label="Default working directory", value=config["default_working_directory"])
+                default_terminal_mode = gr.Checkbox(label="Open in a terminal by default", value=config["default_terminal_mode"])
                 launch_host = gr.Textbox(label="Host GUI", value=config["launch_host"])
-                launch_port = gr.Number(label="Puerto GUI", value=config["launch_port"], precision=0)
-                share = gr.Checkbox(label="Share público Gradio", value=config["share"])
-                save_button = gr.Button("Guardar configuración", variant="primary")
-                reload_button = gr.Button("Recargar configuración")
+                launch_port = gr.Number(label="GUI port", value=config["launch_port"], precision=0)
+                share = gr.Checkbox(label="Public Gradio share", value=config["share"])
+                save_button = gr.Button("Save configuration", variant="primary")
+                reload_button = gr.Button("Reload configuration")
                 save_status = gr.Markdown()
 
                 tool_selector.change(lambda key: tool_details(mapping, key), inputs=[tool_selector], outputs=[tool_info])
@@ -219,18 +219,18 @@ def build_app(plugin_dir: Path, selected_file: str | None = None):
                     outputs=[tool_selector, python_command, default_working_directory, default_terminal_mode, launch_host, launch_port, share, tool_info],
                 )
 
-            with gr.Tab("Ejecución"):
+            with gr.Tab("Run"):
                 exec_tool = gr.Dropdown(
                     choices=[(tool["label"], tool["key"]) for tool in tools],
                     value=default_tool,
-                    label="Herramienta a ejecutar",
+                    label="Tool to run",
                 )
-                input_path = gr.Textbox(label="Ruta de entrada (opcional)", value=default_file, placeholder="Archivo o carpeta, según la herramienta")
-                extra_args = gr.Textbox(label="Argumentos extra", lines=3, placeholder="Usa {{input_path}} si quieres insertar la ruta manualmente")
-                run_in_terminal = gr.Checkbox(label="Abrir en terminal separada", value=config["default_terminal_mode"])
-                run_button = gr.Button("Ejecutar", variant="primary")
+                input_path = gr.Textbox(label="Input path (optional)", value=default_file, placeholder="File or folder, depending on the tool")
+                extra_args = gr.Textbox(label="Extra arguments", lines=3, placeholder="Use {{input_path}} to insert the path manually")
+                run_in_terminal = gr.Checkbox(label="Open in a separate terminal", value=config["default_terminal_mode"])
+                run_button = gr.Button("Run", variant="primary")
                 last_command = gr.Markdown()
-                run_log = gr.Textbox(label="Salida", lines=18)
+                run_log = gr.Textbox(label="Output", lines=18)
                 runtime_tool_info = gr.Markdown(tool_details(mapping, default_tool) if default_tool else "")
                 exec_tool.change(lambda key: tool_details(mapping, key), inputs=[exec_tool], outputs=[runtime_tool_info])
                 run_button.click(
@@ -243,19 +243,19 @@ def build_app(plugin_dir: Path, selected_file: str | None = None):
 
 
 def cli_run(plugin_dir: Path, tool_key: str, input_path: str, extra_args: str) -> int:
-    """Ejecuta una herramienta en modo CLI (sin GUI) y emite protocolo KNIFE_*."""
+    """Run a tool in CLI mode without the GUI and emit the KNIFE_* protocol."""
     _catalog, config, _tools, mapping = normalize_options(plugin_dir)
 
     if tool_key not in mapping:
         available = ", ".join(mapping.keys())
-        print(f"KNIFE_ERROR:Tool '{tool_key}' no encontrada. Disponibles: {available}", flush=True)
+        print(f"KNIFE_ERROR:Tool '{tool_key}' was not found. Available: {available}", flush=True)
         return 1
 
     tool = mapping[tool_key]
     command, _script_path = build_command(plugin_dir, tool, config, input_path, extra_args)
     working_dir = Path(config.get("default_working_directory") or plugin_dir).resolve()
 
-    print(f"KNIFE_STATUS:Ejecutando {tool['label']}", flush=True)
+    print(f"KNIFE_STATUS:Running {tool['label']}", flush=True)
     print(f"KNIFE_PROGRESS:10", flush=True)
 
     result = subprocess.run(
@@ -268,15 +268,15 @@ def cli_run(plugin_dir: Path, tool_key: str, input_path: str, extra_args: str) -
 
     if result.returncode == 0:
         print("KNIFE_PROGRESS:100", flush=True)
-        print(f"KNIFE_SUCCESS:{tool['label']} completado", flush=True)
+        print(f"KNIFE_SUCCESS:{tool['label']} completed", flush=True)
     else:
-        print(f"KNIFE_ERROR:{tool['label']} falló con código {result.returncode}", flush=True)
+        print(f"KNIFE_ERROR:{tool['label']} failed with code {result.returncode}", flush=True)
 
     return result.returncode
 
 
 def cli_list_tools(plugin_dir: Path) -> int:
-    """Lista las herramientas disponibles en el catálogo del plugin."""
+    """List the tools available in the plugin catalog."""
     catalog, _config, tools, _mapping = normalize_options(plugin_dir)
     print(f"# {catalog.get('title', plugin_dir.name)}")
     print(f"{catalog.get('description', '')}\n")
@@ -289,15 +289,15 @@ def cli_list_tools(plugin_dir: Path) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Launcher compartido para plugins utilitarios de Knife (GUI y CLI)")
-    parser.add_argument("--plugin-dir", required=True, help="Directorio del plugin")
-    parser.add_argument("--selected-file", default="", help="Archivo preseleccionado desde Knife")
+    parser = argparse.ArgumentParser(description="Shared launcher for Knife utility plugins (GUI and CLI)")
+    parser.add_argument("--plugin-dir", required=True, help="Plugin directory")
+    parser.add_argument("--selected-file", default="", help="File preselected by Knife")
 
-    # Modo CLI
+    # CLI mode
     parser.add_argument("--cli-run", metavar="TOOL_KEY", default=None,
-                        help="Ejecutar una herramienta en modo CLI (sin GUI)")
-    parser.add_argument("--cli-args", default="", help="Argumentos extra para modo CLI")
-    parser.add_argument("--list-tools", action="store_true", help="Listar herramientas disponibles y salir")
+                        help="Run a tool in CLI mode without the GUI")
+    parser.add_argument("--cli-args", default="", help="Extra arguments for CLI mode")
+    parser.add_argument("--list-tools", action="store_true", help="List available tools and exit")
 
     args = parser.parse_args()
     plugin_dir = Path(args.plugin_dir).resolve()

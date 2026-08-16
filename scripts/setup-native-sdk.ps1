@@ -27,8 +27,11 @@ function Assert-InRepo {
 
 Push-Location $RepoRoot
 try {
-    Write-Host "Installing pinned Native SDK npm dependency..."
-    npm install
+    Write-Host "Installing the pinned Native SDK dependency with pnpm..."
+    pnpm install --frozen-lockfile
+    if ($LASTEXITCODE -ne 0) {
+        throw "pnpm install exited with code $LASTEXITCODE."
+    }
 
     $needsZig = $Force -or -not (Test-Path -LiteralPath $ZigExe)
     if (-not $needsZig) {

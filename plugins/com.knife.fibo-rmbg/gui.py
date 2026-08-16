@@ -17,12 +17,12 @@ MODEL_LABELS = labels_map()
 def _status_for_config(config: dict) -> str:
     spec = MODEL_SPECS[config["model"]]
     lines = [
-        f"**Modelo actual:** {spec.label}",
+        f"**Current model:** {spec.label}",
         f"**Device:** {config['device']}",
         f"**Suffix:** `{config['output_suffix']}`",
-        f"**Pasos Fibo:** {config['num_inference_steps']}",
+        f"**Fibo steps:** {config['num_inference_steps']}",
         f"**Guidance Fibo:** {config['guidance_scale']}",
-        f"**Resolución RMBG-2.0:** {config['process_res']}",
+        f"**RMBG-2.0 resolution:** {config['process_res']}",
         f"**Refine foreground (BEN2):** {config['refine_foreground']}",
         f"**GUI:** http://{config['launch_host']}:{config['launch_port']}",
         "",
@@ -73,12 +73,12 @@ def save_form_values(
         "share": bool(share),
     }
     path = save_config(PLUGIN_DIR, config)
-    return _status_for_config(config), f"Configuración guardada en `{path}`"
+    return _status_for_config(config), f"Configuration saved to `{path}`"
 
 
 def run_from_gui(image_path: str | None):
     if not image_path:
-        raise gr.Error("Selecciona una imagen primero.")
+        raise gr.Error("Select an image first.")
 
     config = load_config(PLUGIN_DIR)
     progress_events: list[str] = []
@@ -92,29 +92,29 @@ def run_from_gui(image_path: str | None):
 
 
 with gr.Blocks(title="Knife RMBG Suite") as demo:
-    gr.Markdown("# Knife RMBG Suite\nConfigura el plugin y ejecútalo en modo visual.")
+    gr.Markdown("# Knife RMBG Suite\nConfigure the plugin and run it visually.")
     with gr.Tabs():
-        with gr.Tab("Configuración"):
+        with gr.Tab("Configuration"):
             with gr.Row():
                 with gr.Column():
                     model = gr.Dropdown(
                         choices=[(spec.label, spec.key) for spec in MODEL_SPECS.values()],
-                        label="Modelo",
+                        label="Model",
                     )
                     device = gr.Dropdown(
                         choices=[("Auto", "auto"), ("CUDA", "cuda"), ("CPU", "cpu")],
                         label="Device",
                     )
-                    output_suffix = gr.Textbox(label="Sufijo del archivo de salida")
-                    num_inference_steps = gr.Slider(1, 30, value=10, step=1, label="Pasos de inferencia (Fibo)")
+                    output_suffix = gr.Textbox(label="Output file suffix")
+                    num_inference_steps = gr.Slider(1, 30, value=10, step=1, label="Inference steps (Fibo)")
                     guidance_scale = gr.Slider(0.0, 10.0, value=1.0, step=0.1, label="Guidance scale (Fibo)")
-                    process_res = gr.Slider(512, 2048, value=1024, step=128, label="Resolución de proceso (RMBG-2.0)")
-                    refine_foreground = gr.Checkbox(label="Refinar foreground (BEN2)")
-                    launch_host = gr.Textbox(label="Host de la GUI")
-                    launch_port = gr.Number(label="Puerto de la GUI", precision=0)
-                    share = gr.Checkbox(label="Compartir públicamente con Gradio")
-                    save_button = gr.Button("Guardar configuración", variant="primary")
-                    load_button = gr.Button("Recargar desde config.json")
+                    process_res = gr.Slider(512, 2048, value=1024, step=128, label="Processing resolution (RMBG-2.0)")
+                    refine_foreground = gr.Checkbox(label="Refine foreground (BEN2)")
+                    launch_host = gr.Textbox(label="GUI host")
+                    launch_port = gr.Number(label="GUI port", precision=0)
+                    share = gr.Checkbox(label="Share publicly with Gradio")
+                    save_button = gr.Button("Save configuration", variant="primary")
+                    load_button = gr.Button("Reload from config.json")
                 with gr.Column():
                     config_summary = gr.Markdown()
                     save_status = gr.Markdown()
@@ -153,14 +153,14 @@ with gr.Blocks(title="Knife RMBG Suite") as demo:
                 ],
             )
 
-        with gr.Tab("Ejecución GUI"):
+        with gr.Tab("GUI run"):
             with gr.Row():
                 with gr.Column():
-                    image_input = gr.Image(type="filepath", label="Imagen de entrada")
-                    run_button = gr.Button("Remover fondo", variant="primary")
-                    output_path = gr.Textbox(label="Ruta de salida")
+                    image_input = gr.Image(type="filepath", label="Input image")
+                    run_button = gr.Button("Remove background", variant="primary")
+                    output_path = gr.Textbox(label="Output path")
                 with gr.Column():
-                    image_output = gr.Image(type="pil", label="Vista previa PNG")
+                    image_output = gr.Image(type="pil", label="PNG preview")
                     run_log = gr.Textbox(label="Log", lines=10)
                     runtime_summary = gr.Markdown()
 

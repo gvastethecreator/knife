@@ -34,9 +34,9 @@ def split_and_process(file_path, dry_run: bool = False):
         if not dry_run:
             with open(output_file_path, 'w', encoding='utf-8') as output_file:
                 output_file.writelines(chunk)
-        print(f"Archivo {colored(output_file_path, 'yellow')} creado.")
+        print(f"Created {colored(output_file_path, 'yellow')}.")
 
-    print(colored("Archivos procesados y separados exitosamente.", 'green'))
+    print(colored("Files processed and split successfully.", 'green'))
 
 def tui_main(stdscr):
     stdscr.clear()
@@ -47,29 +47,29 @@ def tui_main(stdscr):
     curses.init_pair(3, curses.COLOR_GREEN, curses.COLOR_BLACK)
     curses.init_pair(4, curses.COLOR_RED, curses.COLOR_BLACK)
 
-    stdscr.addstr(0, 0, "Bienvenido al procesador de archivos TXT.", curses.color_pair(1))
+    stdscr.addstr(0, 0, "Welcome to the TXT File Processor.", curses.color_pair(1))
 
-    stdscr.addstr(2, 0, "Por favor, ingresa la ruta del directorio: ", curses.color_pair(1))
+    stdscr.addstr(2, 0, "Enter the directory path: ", curses.color_pair(1))
     stdscr.refresh()
     curses.echo()  # Enable text input
-    path = stdscr.getstr(2, len("Por favor, ingresa la ruta del directorio: "))
+    path = stdscr.getstr(2, len("Enter the directory path: "))
     curses.noecho()  # Disable text input
 
     path = path.decode('utf-8')
     if not os.path.exists(path):
-        stdscr.addstr(4, 0, "El directorio no existe.", curses.color_pair(4))
+        stdscr.addstr(4, 0, "The directory does not exist.", curses.color_pair(4))
         stdscr.refresh()
         stdscr.getch()
         return
 
     txt_files = [f for f in os.listdir(path) if f.endswith('.txt')]
     if not txt_files:
-        stdscr.addstr(4, 0, "No se encontraron archivos TXT en el directorio.", curses.color_pair(4))
+        stdscr.addstr(4, 0, "No TXT files were found in the directory.", curses.color_pair(4))
         stdscr.refresh()
         stdscr.getch()
         return
 
-    stdscr.addstr(4, 0, "Archivos TXT en el directorio:", curses.color_pair(1))
+    stdscr.addstr(4, 0, "TXT files in the directory:", curses.color_pair(1))
     for i, txt_file in enumerate(txt_files):
         stdscr.addstr(5 + i, 0, f"{i+1}. {txt_file}", curses.color_pair(2))
 
@@ -90,10 +90,10 @@ def tui_main(stdscr):
             break
 
         stdscr.clear()
-        stdscr.addstr(0, 0, "Bienvenido al procesador de archivos TXT.", curses.color_pair(1))
-        stdscr.addstr(2, 0, "Por favor, ingresa la ruta del directorio: ", curses.color_pair(1))
-        stdscr.addstr(2, len("Por favor, ingresa la ruta del directorio: "), path)
-        stdscr.addstr(4, 0, "Archivos TXT en el directorio:", curses.color_pair(1))
+        stdscr.addstr(0, 0, "Welcome to the TXT File Processor.", curses.color_pair(1))
+        stdscr.addstr(2, 0, "Enter the directory path: ", curses.color_pair(1))
+        stdscr.addstr(2, len("Enter the directory path: "), path)
+        stdscr.addstr(4, 0, "TXT files in the directory:", curses.color_pair(1))
         for i, txt_file in enumerate(txt_files):
             if i == choice:
                 stdscr.addstr(5 + i, 0, f"> {i+1}. {txt_file}", curses.color_pair(2))
@@ -102,25 +102,25 @@ def tui_main(stdscr):
 
     if selected_file:
         file_path = os.path.join(path, selected_file)
-        stdscr.addstr(5 + len(txt_files), 0, f"Procesando archivo {selected_file}...", curses.color_pair(1))
+        stdscr.addstr(5 + len(txt_files), 0, f"Processing {selected_file}...", curses.color_pair(1))
         split_and_process(file_path)
-        stdscr.addstr(6 + len(txt_files), 0, "Presiona cualquier tecla para salir.", curses.color_pair(3))
+        stdscr.addstr(6 + len(txt_files), 0, "Press any key to exit.", curses.color_pair(3))
         stdscr.refresh()
         stdscr.getch()
 
 
 def cli(args=None) -> int:
-    parser = argparse.ArgumentParser(description="Divide archivos TXT en bloques de 100 líneas")
-    parser.add_argument("file", nargs="?", help="Ruta del archivo .txt a procesar directamente")
-    parser.add_argument("--dry-run", action="store_true", help="No escribe los archivos resultantes")
+    parser = argparse.ArgumentParser(description="Split TXT files into 100-line chunks")
+    parser.add_argument("file", nargs="?", help="TXT file to process directly")
+    parser.add_argument("--dry-run", action="store_true", help="Do not write output files")
     ns = parser.parse_args(args=args)
 
     if ns.file:
         if not os.path.isfile(ns.file):
             if console:
-                console.print(f"[red]No existe el archivo:[/] {ns.file}")
+                console.print(f"[red]File does not exist:[/] {ns.file}")
             else:
-                print(f"No existe el archivo: {ns.file}")
+                print(f"File does not exist: {ns.file}")
             return 2
         split_and_process(ns.file, dry_run=ns.dry_run)
         return 0

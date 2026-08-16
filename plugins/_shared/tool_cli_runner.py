@@ -80,22 +80,22 @@ def run_tool(plugin_dir: Path, tool_key: str, input_path: str) -> int:
 
     if tool_key not in mapping:
         available = ", ".join(mapping.keys())
-        print(f"KNIFE_ERROR:Tool '{tool_key}' no encontrada. Disponibles: {available}", flush=True)
+        print(f"KNIFE_ERROR:Tool '{tool_key}' was not found. Available: {available}", flush=True)
         return 1
 
     tool = mapping[tool_key]
     command = _build_command(plugin_dir, tool, input_path)
 
-    print(f"KNIFE_STATUS:Ejecutando {tool['label']}", flush=True)
+    print(f"KNIFE_STATUS:Running {tool['label']}", flush=True)
     print("KNIFE_PROGRESS:10", flush=True)
 
     result = subprocess.run(command, cwd=plugin_dir)
 
     if result.returncode == 0:
         print("KNIFE_PROGRESS:100", flush=True)
-        print(f"KNIFE_SUCCESS:{tool['label']} completado", flush=True)
+        print(f"KNIFE_SUCCESS:{tool['label']} completed", flush=True)
     else:
-        print(f"KNIFE_ERROR:{tool['label']} fallo con codigo {result.returncode}", flush=True)
+        print(f"KNIFE_ERROR:{tool['label']} failed with code {result.returncode}", flush=True)
 
     return result.returncode
 
@@ -146,7 +146,7 @@ def cli_main(plugin_dir: Path | None = None) -> int:
         i += 1
 
     if not tool_key:
-        print("KNIFE_ERROR:No hay herramientas en el catalogo", flush=True)
+        print("KNIFE_ERROR:There are no tools in the catalog", flush=True)
         return 1
 
     return run_tool(plugin_dir, tool_key, input_file)

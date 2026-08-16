@@ -6,7 +6,7 @@ UX mejorada: CLI opcional (path, --dry-run), sin alterar prompts por defecto.
 
 import os
 import argparse
-import moviepy.editor as mp
+from moviepy import VideoFileClip, concatenate_videoclips
 
 
 def procesar_videos(ruta_entrada, dry_run: bool = False):
@@ -29,7 +29,7 @@ def procesar_videos(ruta_entrada, dry_run: bool = False):
 
                 try:
                     # Intentar cargar el video
-                    video = mp.VideoFileClip(ruta_archivo_entrada)
+                    video = VideoFileClip(ruta_archivo_entrada)
 
                     # Verificar si el video tiene frames corruptos
                     try:
@@ -38,28 +38,21 @@ def procesar_videos(ruta_entrada, dry_run: bool = False):
 
                     except Exception as e:
                         print(
-                            f"El archivo {archivo} contiene frames corruptos y será omitido.")
+                            f"File {archivo} contains corrupt frames and will be skipped.")
                         ruta_archivo_con_errores = os.path.join(
                             ruta_con_errores, archivo)
                         os.rename(ruta_archivo_entrada,
                                   ruta_archivo_con_errores)
                         continue
 
-                    # Limitar el video a 2 minutos si es más largo
-                    duracion_maxima = 2 * 60  # 2 minutos en segundos
-
                     if video.duration < 30:
                         # Crear loops hasta alcanzar una duración aproximada de 30 segundos
                         loops = int(30 // video.duration) + 1
-                        video = mp.concatenate_videoclips([video] * loops)
+                        video = concatenate_videoclips([video] * loops)
 
                     elif 30 <= video.duration < 60:
                         # Realizar un bucle x 2 del video
-                        video = mp.concatenate_videoclips([video] * 2)
-
-                    elif video.duration >= 60:
-                        # No hacer cambios en videos con duración mayor o igual a 60 segundos
-                        pass
+                        video = concatenate_videoclips([video] * 2)
 
                     # Eliminar el audio para reducir el tamaño del archivo
                     video = video.without_audio()
@@ -78,7 +71,7 @@ def procesar_videos(ruta_entrada, dry_run: bool = False):
                     archivos_procesados.append(archivo)
 
                 except Exception as e:
-                    print(f"Error al procesar el archivo {archivo}: {e}")
+                    print(f"Could not process {archivo}: {e}")
                     ruta_archivo_con_errores = os.path.join(
                         ruta_con_errores, archivo)
                     os.rename(ruta_archivo_entrada, ruta_archivo_con_errores)
@@ -86,16 +79,16 @@ def procesar_videos(ruta_entrada, dry_run: bool = False):
 
 
 def cli(args=None) -> int:
-    parser = argparse.ArgumentParser(description="Procesa MP4 para loop 30/60s sin audio")
-    parser.add_argument("path", nargs="?", help="Carpeta con MP4")
-    parser.add_argument("--dry-run", action="store_true", help="Simula sin escribir")
+    parser = argparse.ArgumentParser(description="Loop short MP4 clips to 30 or 60 seconds and remove audio")
+    parser.add_argument("path", nargs="?", help="Folder containing MP4 files")
+    parser.add_argument("--dry-run", action="store_true", help="Preview without writing files")
     ns = parser.parse_args(args=args)
 
     if ns.path:
         procesar_videos(ns.path, dry_run=ns.dry_run)
         return 0
 
-    ruta_entrada = input("Por favor, ingresa la ruta de la carpeta con los archivos mp4: ")
+    ruta_entrada = input("Enter the folder containing the MP4 files: ")
     procesar_videos(ruta_entrada)
     return 0
 

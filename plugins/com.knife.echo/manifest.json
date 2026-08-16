@@ -3,7 +3,7 @@
     "name": "Echo Metadata",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Genera un archivo JSON liviano a partir del archivo seleccionado para validar el flujo del MVP.",
+    "description": "Writes a lightweight JSON file from the selected file to validate the MVP flow.",
     "context_menu": {
         "target": [
             "text/plain",

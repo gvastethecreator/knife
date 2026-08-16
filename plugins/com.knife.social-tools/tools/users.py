@@ -148,12 +148,12 @@ def save_csv(rows: list[tuple[str, dict]], path="availability.csv"):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--file", help="Archivo con 1 handle por línea", default=None)
-    parser.add_argument("--gen", action="store_true", help="Generar 500 variantes adicionales")
-    parser.add_argument("--subset", type=int, default=None, help="Chequea solo los primeros N")
-    parser.add_argument("--output", default="availability.csv", help="Ruta del CSV de salida (por defecto availability.csv)")
-    parser.add_argument("--quiet", action="store_true", help="No imprimir resumen en consola")
-    parser.add_argument("--dry-run", action="store_true", help="No hace requests; sólo lista handles que se chequearían")
+    parser.add_argument("--file", help="File containing one handle per line", default=None)
+    parser.add_argument("--gen", action="store_true", help="Generate 500 additional variants")
+    parser.add_argument("--subset", type=int, default=None, help="Check only the first N handles")
+    parser.add_argument("--output", default="availability.csv", help="Output CSV path; default: availability.csv")
+    parser.add_argument("--quiet", action="store_true", help="Do not print the console summary")
+    parser.add_argument("--dry-run", action="store_true", help="List handles without making network requests")
     args = parser.parse_args()
 
     handles = [h.strip().lower() for h in SEEDS if valid_for_all(h)]
@@ -187,12 +187,12 @@ if __name__ == "__main__":
         handles = handles[:args.subset]
 
     if not handles:
-        raise SystemExit("No hay handles válidos para chequear.")
+        raise SystemExit("There are no valid handles to check.")
 
     if args.dry_run:
         for h in handles:
             print(h)
-        print(f"\n(DRY-RUN) Se generarían {len(handles)} solicitudes.")
+        print(f"\n(DRY-RUN) Would make {len(handles)} requests.")
         raise SystemExit(0)
 
     # Ejecutar

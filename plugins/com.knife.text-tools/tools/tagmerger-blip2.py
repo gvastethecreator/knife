@@ -32,12 +32,12 @@ def info(msg: str):
 def process(path: str, dry_run: bool = False, quiet: bool = False) -> int:
     # Validaciones
     if not os.path.exists(path):
-        info(f"[red]El directorio {path} no existe.[/]")
+        info(f"[red]Directory {path} does not exist.[/]")
         return 2
 
     csv_path = os.path.join(path, "blip2_caption.csv")
     if not os.path.exists(csv_path):
-        info("[red]No existe blip2_caption.csv en el directorio especificado.[/]")
+        info("[red]blip2_caption.csv does not exist in the selected directory.[/]")
         return 3
 
     # Comprobar PNG/JPG y su TXT
@@ -45,7 +45,7 @@ def process(path: str, dry_run: bool = False, quiet: bool = False) -> int:
         if filename.lower().endswith((".png", ".jpg", ".jpeg")):
             txt_path = os.path.join(path, f"{os.path.splitext(filename)[0]}.txt")
             if not os.path.exists(txt_path):
-                info(f"[red]Falta TXT para {filename} -> {txt_path}[/]")
+                info(f"[red]Missing TXT for {filename} -> {txt_path}[/]")
                 return 4
 
     results_folder_path = os.path.join(path, "results")
@@ -66,7 +66,7 @@ def process(path: str, dry_run: bool = False, quiet: bool = False) -> int:
 
             txt_path = os.path.join(path, f"{os.path.splitext(filename)[0]}.txt")
             if not os.path.exists(txt_path):
-                info(f"[yellow]Omitido[/] falta {txt_path}")
+                info(f"[yellow]Skipped[/] missing {txt_path}")
                 continue
 
             with open(txt_path, "r", encoding="utf-8") as f_txt:
@@ -86,17 +86,17 @@ def process(path: str, dry_run: bool = False, quiet: bool = False) -> int:
 
 def interactive_flow():
     info("[yellow]=== BLIP2 Caption ===[/]\n")
-    path = input("Ingresa el path del directorio: ")
+    path = input("Enter the directory path: ")
     result = process(path)
     if isinstance(result, int) and result >= 0:
-        info(f"[bold green]Listo[/] ({result} archivos)")
+        info(f"[bold green]Done[/] ({result} files)")
 
 
 def cli(args: Optional[list] = None) -> int:
-    parser = argparse.ArgumentParser(description="Fusiona captions de blip2_caption.csv con TXT existentes")
-    parser.add_argument("path", nargs="?", help="Directorio a procesar")
-    parser.add_argument("--dry-run", action="store_true", help="No escribe archivos, solo simula")
-    parser.add_argument("--quiet", action="store_true", help="Menos salida (solo totales)")
+    parser = argparse.ArgumentParser(description="Merge blip2_caption.csv captions into existing TXT files")
+    parser.add_argument("path", nargs="?", help="Directory to process")
+    parser.add_argument("--dry-run", action="store_true", help="Preview without writing files")
+    parser.add_argument("--quiet", action="store_true", help="Minimal output; totals only")
     ns = parser.parse_args(args=args)
 
     if ns.path:
@@ -104,7 +104,7 @@ def cli(args: Optional[list] = None) -> int:
         if ns.quiet:
             info(str(created))
         else:
-            info(f"[bold green]Listo[/] ({created} archivos)")
+            info(f"[bold green]Done[/] ({created} files)")
         return 0
 
     interactive_flow()
@@ -115,7 +115,7 @@ def main():
     try:
         return cli()
     except KeyboardInterrupt:
-        info("[yellow]Cancelado por el usuario[/]")
+        info("[yellow]Canceled by user[/]")
         return 130
 
 

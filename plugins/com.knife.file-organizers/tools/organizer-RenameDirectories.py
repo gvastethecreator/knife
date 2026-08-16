@@ -1,6 +1,6 @@
-"""Renombra subdirectorios capitalizando la primera letra de cada palabra.
+"""Rename subdirectories by capitalizing the first letter of each word.
 
-Ejemplo: "mi carpeta ejemplo" -> "Mi Carpeta Ejemplo".
+Example: "sample folder name" -> "Sample Folder Name".
 """
 
 import os
@@ -8,7 +8,7 @@ import re
 import argparse
 
 def rename_directories(path, dry_run: bool = False):
-    """Recorre directorios en 'path' y aplica capitalización palabra a palabra."""
+    """Walk directories in ``path`` and capitalize each word."""
     # Recorremos las carpetas del directorio especificado
     for directory in os.listdir(path):
         # Si el elemento es una carpeta (y no un archivo), obtenemos su nombre y lo renombramos
@@ -27,9 +27,9 @@ def rename_directories(path, dry_run: bool = False):
                 changed_directories.append(current_name)
 
 def cli(args=None) -> int:
-    parser = argparse.ArgumentParser(description="Renombra subdirectorios capitalizando cada palabra")
-    parser.add_argument("path", nargs="?", help="Ruta a procesar")
-    parser.add_argument("--dry-run", action="store_true", help="Simula sin renombrar")
+    parser = argparse.ArgumentParser(description="Rename subdirectories by capitalizing each word")
+    parser.add_argument("path", nargs="?", help="Path to process")
+    parser.add_argument("--dry-run", action="store_true", help="Preview without renaming")
     ns = parser.parse_args(args=args)
 
     global changed_directories
@@ -37,14 +37,14 @@ def cli(args=None) -> int:
 
     if ns.path:
         rename_directories(ns.path, dry_run=ns.dry_run)
-        print("Las siguientes carpetas han cambiado de nombre:")
+        print("The following folders were renamed:")
         print(changed_directories)
         return 0
 
     # Flujo original interactivo por defecto
-    path = input("Introduce el path: ")
+    path = input("Enter the path: ")
     rename_directories(path)
-    print("Las siguientes carpetas han cambiado de nombre:")
+    print("The following folders were renamed:")
     print(changed_directories)
     return 0
 

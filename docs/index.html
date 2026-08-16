@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#17191a" />
+    <meta
+      name="description"
+      content="Knife runs local file workflows from Windows Explorer through a focused desktop hub and isolated plugins."
+    />
+    <title>Knife — file workflows, one right-click away</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f2f0e9;
+        --muted: #a8aaa5;
+        --paper: #17191a;
+        --panel: #202324;
+        --line: #3a3e3f;
+        --cyan: #69cbe4;
+        --green: #bdd88b;
+        --red: #ef7f73;
+        --max: 1180px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Inter, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+        line-height: 1.5;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid var(--cyan);
+        outline-offset: 4px;
+      }
+
+      .shell {
+        width: min(calc(100% - 40px), var(--max));
+        margin: 0 auto;
+      }
+
+      .site-header {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .site-header .shell {
+        min-height: 72px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 7px 7px 1px 7px;
+        color: var(--cyan);
+        font-family: "Cascadia Mono", Consolas, monospace;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      nav a:hover {
+        color: var(--ink);
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+        gap: 72px;
+        padding: 96px 0 80px;
+        align-items: end;
+      }
+
+      .eyebrow {
+        margin: 0 0 18px;
+        color: var(--cyan);
+        font: 700 12px/1.2 "Cascadia Mono", Consolas, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        max-width: 850px;
+        margin-bottom: 28px;
+        font-size: clamp(58px, 9vw, 118px);
+        line-height: 0.88;
+        letter-spacing: -0.075em;
+        text-wrap: balance;
+      }
+
+      .cut-word {
+        color: var(--paper);
+        -webkit-text-stroke: 1px var(--ink);
+      }
+
+      .hero-copy {
+        max-width: 650px;
+        color: var(--muted);
+        font-size: clamp(18px, 2.2vw, 24px);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 32px;
+      }
+
+      .button {
+        min-height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 18px;
+        border: 1px solid var(--line);
+        border-radius: 5px 5px 1px 5px;
+        font-weight: 750;
+      }
+
+      .button.primary {
+        border-color: var(--cyan);
+        background: var(--cyan);
+        color: #101415;
+      }
+
+      .button:hover {
+        transform: translateY(-2px);
+      }
+
+      .hero-aside {
+        border-top: 1px solid var(--cyan);
+      }
+
+      .aside-row {
+        display: grid;
+        grid-template-columns: 34px 1fr;
+        gap: 14px;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .aside-row strong {
+        display: block;
+        margin-bottom: 3px;
+      }
+
+      .aside-row span:last-child {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .number {
+        color: var(--green);
+        font-family: "Cascadia Mono", Consolas, monospace;
+      }
+
+      .metrics {
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .metrics .shell {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .metric {
+        padding: 34px 0;
+      }
+
+      .metric + .metric {
+        padding-left: 34px;
+        border-left: 1px solid var(--line);
+      }
+
+      .metric b {
+        display: block;
+        font-size: clamp(36px, 6vw, 72px);
+        line-height: 1;
+        letter-spacing: -0.06em;
+      }
+
+      .metric span {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      section {
+        padding: 100px 0;
+      }
+
+      .section-head {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+        align-items: end;
+        margin-bottom: 42px;
+      }
+
+      h2 {
+        margin-bottom: 0;
+        font-size: clamp(42px, 6vw, 76px);
+        line-height: 0.98;
+        letter-spacing: -0.055em;
+      }
+
+      .section-head > p {
+        max-width: 540px;
+        margin-bottom: 4px;
+        color: var(--muted);
+        font-size: 18px;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: 1.35fr 0.65fr;
+        gap: 16px;
+      }
+
+      figure {
+        margin: 0;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        overflow: hidden;
+      }
+
+      figure:first-child {
+        grid-row: span 2;
+      }
+
+      figure img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+        object-position: top left;
+      }
+
+      figure:first-child img {
+        min-height: 590px;
+      }
+
+      .gallery-small {
+        display: grid;
+        gap: 16px;
+      }
+
+      figcaption {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+
+      .workflow {
+        background: #eeece5;
+        color: #181a1b;
+      }
+
+      .workflow .eyebrow {
+        color: #146d84;
+      }
+
+      .workflow .section-head > p {
+        color: #5d6262;
+      }
+
+      .steps {
+        counter-reset: step;
+        border-top: 2px solid #181a1b;
+      }
+
+      .step {
+        counter-increment: step;
+        display: grid;
+        grid-template-columns: 90px minmax(180px, 0.6fr) 1fr;
+        gap: 24px;
+        padding: 27px 0;
+        border-bottom: 1px solid #8f9290;
+        align-items: baseline;
+      }
+
+      .step::before {
+        content: "0" counter(step);
+        color: #146d84;
+        font: 700 13px/1 "Cascadia Mono", Consolas, monospace;
+      }
+
+      .step h3 {
+        margin: 0;
+        font-size: 24px;
+      }
+
+      .step p {
+        margin: 0;
+        color: #525757;
+      }
+
+      .architecture {
+        border-top: 1px solid var(--line);
+      }
+
+      .architecture-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border: 1px solid var(--line);
+      }
+
+      .architecture-item {
+        min-height: 250px;
+        padding: 30px;
+      }
+
+      .architecture-item + .architecture-item {
+        border-left: 1px solid var(--line);
+      }
+
+      .architecture-item code {
+        color: var(--cyan);
+        font-size: 13px;
+      }
+
+      .architecture-item h3 {
+        margin: 70px 0 10px;
+        font-size: 28px;
+      }
+
+      .architecture-item p {
+        color: var(--muted);
+      }
+
+      .final-cta {
+        padding: 90px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .final-cta .shell {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 32px;
+        align-items: center;
+      }
+
+      .final-cta h2 {
+        max-width: 800px;
+      }
+
+      footer {
+        padding: 28px 0;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      footer .shell {
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      @media (max-width: 840px) {
+        nav a:not(:last-child) {
+          display: none;
+        }
+
+        .hero,
+        .section-head,
+        .final-cta .shell {
+          grid-template-columns: 1fr;
+        }
+
+        .hero {
+          gap: 52px;
+          padding-top: 72px;
+        }
+
+        .gallery {
+          grid-template-columns: 1fr;
+        }
+
+        figure:first-child {
+          grid-row: auto;
+        }
+
+        figure:first-child img {
+          min-height: 0;
+        }
+
+        .step {
+          grid-template-columns: 44px 1fr;
+        }
+
+        .step p {
+          grid-column: 2;
+        }
+
+        .architecture-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .architecture-item + .architecture-item {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+      }
+
+      @media (max-width: 560px) {
+        .shell {
+          width: min(calc(100% - 24px), var(--max));
+        }
+
+        .metrics .shell {
+          grid-template-columns: 1fr;
+        }
+
+        .metric + .metric {
+          padding-left: 0;
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+
+        section {
+          padding: 76px 0;
+        }
+
+        footer .shell {
+          display: grid;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="shell">
+        <a class="brand" href="#top" aria-label="Knife home">
+          <span class="brand-mark" aria-hidden="true">K</span>
+          <span>Knife</span>
+        </a>
+        <nav aria-label="Primary navigation">
+          <a href="#product">Product</a>
+          <a href="#workflow">Workflow</a>
+          <a href="codemap/codemap.html">Code map</a>
+          <a href="https://github.com/gvastethecreator/knife">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <div class="shell hero">
+        <div>
+          <p class="eyebrow">Local-first Windows utility</p>
+          <h1>Cut the <span class="cut-word">busywork.</span></h1>
+          <p class="hero-copy">
+            Run repeatable file workflows from Explorer. Knife keeps heavy tools isolated, visible, and one right-click away.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/gvastethecreator/knife">View source</a>
+            <a class="button" href="https://github.com/gvastethecreator/knife#quick-start">Start locally</a>
+          </div>
+        </div>
+
+        <aside class="hero-aside" aria-label="Knife highlights">
+          <div class="aside-row">
+            <span class="number">01</span>
+            <span><strong>Choose a tool</strong>Browse focused image, audio, metadata, and file utilities.</span>
+          </div>
+          <div class="aside-row">
+            <span class="number">02</span>
+            <span><strong>Test it safely</strong>Preview inputs, setup state, and output paths before Explorer integration.</span>
+          </div>
+          <div class="aside-row">
+            <span class="number">03</span>
+            <span><strong>Run from Explorer</strong>Keep the workflow close to the file instead of opening another editor.</span>
+          </div>
+        </aside>
+      </div>
+
+      <div class="metrics" aria-label="Project metrics">
+        <div class="shell">
+          <div class="metric"><b>13</b><span>isolated plugins</span></div>
+          <div class="metric"><b>21</b><span>catalog tools</span></div>
+          <div class="metric"><b>3</b><span>quality gates</span></div>
+        </div>
+      </div>
+
+      <section id="product">
+        <div class="shell">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">The Hub</p>
+              <h2>Useful detail. No ceremony.</h2>
+            </div>
+            <p>
+              The interface separates discovery, execution history, diagnostics, and global preferences. Native-only actions stay explicit in browser preview mode.
+            </p>
+          </div>
+
+          <div class="gallery">
+            <figure>
+              <img src="assets/screenshots/tools-catalog.webp" alt="Knife Hub tool catalog" />
+              <figcaption>Tool catalog</figcaption>
+            </figure>
+            <div class="gallery-small">
+              <figure>
+                <img src="assets/screenshots/diagnostics.webp" alt="Knife Hub diagnostics" loading="lazy" />
+                <figcaption>Diagnostics</figcaption>
+              </figure>
+              <figure>
+                <img src="assets/screenshots/settings.webp" alt="Knife Hub settings" loading="lazy" />
+                <figcaption>Settings</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="workflow" id="workflow">
+        <div class="shell">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">How it works</p>
+              <h2>One file. One tool. A clear result.</h2>
+            </div>
+            <p>
+              Knife puts a strict contract around every plugin, so setup, execution, progress, and output stay inspectable.
+            </p>
+          </div>
+
+          <div class="steps">
+            <article class="step">
+              <h3>Discover</h3>
+              <p>The Hub reads the local plugin catalog and shows supported file types, setup state, and Explorer availability.</p>
+            </article>
+            <article class="step">
+              <h3>Validate</h3>
+              <p>`knife-cli` verifies the manifest, prepares an isolated environment, and streams a small status protocol.</p>
+            </article>
+            <article class="step">
+              <h3>Execute</h3>
+              <p>The selected workflow runs beside the file, while the Hub records progress, failures, and output locations.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="architecture">
+        <div class="shell">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Architecture</p>
+              <h2>Small parts. Hard boundaries.</h2>
+            </div>
+            <p>
+              The desktop surface, Rust runner, and plugin catalog stay separate so a heavyweight dependency cannot destabilize the entire toolbox.
+            </p>
+          </div>
+
+          <div class="architecture-grid">
+            <article class="architecture-item">
+              <code>hub/</code>
+              <h3>Knife Hub</h3>
+              <p>Tauri 2 and React provide discovery, configuration, diagnostics, and execution feedback.</p>
+            </article>
+            <article class="architecture-item">
+              <code>crates/knife-cli/</code>
+              <h3>Runner</h3>
+              <p>Rust validates manifests, prepares plugin sandboxes, and connects Explorer actions to local tools.</p>
+            </article>
+            <article class="architecture-item">
+              <code>plugins/</code>
+              <h3>Workflows</h3>
+              <p>Each plugin owns its contract, requirements, user interface, and execution environment.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="final-cta">
+        <div class="shell">
+          <h2>Keep local tools close to the files they change.</h2>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/gvastethecreator/knife">Open on GitHub</a>
+            <a class="button" href="https://github.com/sponsors/gvastethecreator/">Sponsor</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="shell">
+        <span>Knife is a local-first project by gvastethecreator.</span>
+        <a href="https://ko-fi.com/gvaste">Support development on Ko-fi ↗</a>
+      </div>
+    </footer>
+  </body>
+</html>

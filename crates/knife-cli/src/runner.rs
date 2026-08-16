@@ -1,5 +1,4 @@
 use std::{
-    fs,
     io::{BufRead, BufReader},
     path::{Path, PathBuf},
     process::{Command, ExitStatus, Stdio},
@@ -10,7 +9,7 @@ use std::{
 use crate::{
     error::{KnifeError, Result},
     manifest::PluginManifest,
-    sandbox::{VirtualEnv, ensure_venv, prefixed_path},
+    sandbox::{VirtualEnv, ensure_venv, prefixed_path, record_setup_complete, setup_is_current},
 };
 
 #[derive(Debug, Clone)]
@@ -129,13 +128,8 @@ fn maybe_run_setup(
         return Ok(());
     };
 
-    let marker = venv.setup_marker();
-    if marker.exists() {
+    if setup_is_current(plugin_dir, setup_command, venv)? {
         return Ok(());
-    }
-
-    if let Some(parent) = marker.parent() {
-        fs::create_dir_all(parent)?;
     }
 
     let status = run_shell_command(
@@ -166,7 +160,7 @@ fn maybe_run_setup(
         });
     }
 
-    fs::write(marker, setup_command.as_bytes())?;
+    record_setup_complete(plugin_dir, setup_command, venv)?;
     Ok(())
 }
 

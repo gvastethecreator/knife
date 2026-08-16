@@ -3,7 +3,7 @@
     "name": "Social Tools",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Checker GUI de handles y utilidades de presencia social.",
+    "description": "GUI handle checker and social-presence utilities.",
     "context_menu": {
         "target": [
             "text/plain"

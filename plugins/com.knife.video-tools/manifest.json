@@ -3,7 +3,7 @@
     "name": "Video Tools",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Suite GUI para procesar, analizar y organizar videos.",
+    "description": "GUI suite for processing, inspecting, and organizing videos.",
     "context_menu": {
         "target": [
             "video/mp4",

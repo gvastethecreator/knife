@@ -74,7 +74,7 @@ def analyze_images(directory):
                        for file in files
                        if file.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp', '.tiff', '.webp')))
 
-    with tqdm(total=total_images, desc="Analizando imágenes", unit="img") as pbar:
+    with tqdm(total=total_images, desc="Inspecting images", unit="image") as pbar:
         for root, _, files in os.walk(directory):
             for file in files:
                 if file.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp', '.tiff', '.webp')):
@@ -94,69 +94,69 @@ def analyze_images(directory):
 def handle_images(images, image_type):
     """Interfaz interactiva para operar sobre un conjunto de imágenes."""
     if not images:
-        print(Fore.GREEN + f"No se encontraron imágenes {image_type}.")
+        print(Fore.GREEN + f"No {image_type} images were found.")
         return
 
-    print(Fore.YELLOW + f"Se encontraron {len(images)} imágenes {image_type}.")
+    print(Fore.YELLOW + f"Found {len(images)} {image_type} images.")
 
-    options = ["mover", "papelera", "dejar", "salir", "mostrar_metadata"]
+    options = ["move", "trash", "keep", "exit", "show_metadata"]
     option_completer = WordCompleter(options)
 
     while True:
         choice = prompt(
-            Fore.CYAN + f"¿Qué quieres hacer con las imágenes {image_type}? (mover/papelera/dejar/salir/mostrar_metadata): ",
+            Fore.CYAN + f"What should happen to the {image_type} images? (move/trash/keep/exit/show_metadata): ",
             completer=option_completer
         ).lower()
 
-        if choice == "mover":
-            destination = input(Fore.CYAN + f"Ingresa la ruta de la carpeta donde quieres mover las imágenes {image_type}: ")
+        if choice == "move":
+            destination = input(Fore.CYAN + f"Enter the folder where the {image_type} images should be moved: ")
             os.makedirs(destination, exist_ok=True)
-            for img in tqdm(images, desc="Moviendo imágenes", unit="img"):
+            for img in tqdm(images, desc="Moving images", unit="image"):
                 try:
                     shutil.move(img, os.path.join(destination, os.path.basename(img)))
                 except Exception as e:
-                    print(Fore.RED + f"Error al mover {img}: {str(e)}")
-            print(Fore.GREEN + f"Las imágenes {image_type} han sido movidas a {destination}.")
+                    print(Fore.RED + f"Could not move {img}: {str(e)}")
+            print(Fore.GREEN + f"The {image_type} images were moved to {destination}.")
             break
-        elif choice == "papelera":
-            for img in tqdm(images, desc="Enviando a la papelera", unit="img"):
+        elif choice == "trash":
+            for img in tqdm(images, desc="Moving images to the Recycle Bin", unit="image"):
                 try:
                     send2trash(img)
                 except Exception as e:
-                    print(Fore.RED + f"Error al enviar a la papelera {img}: {str(e)}")
-            print(Fore.GREEN + f"Las imágenes {image_type} han sido enviadas a la papelera.")
+                    print(Fore.RED + f"Could not move {img} to the Recycle Bin: {str(e)}")
+            print(Fore.GREEN + f"The {image_type} images were moved to the Recycle Bin.")
             break
-        elif choice == "dejar":
-            print(Fore.BLUE + f"Las imágenes {image_type} han sido dejadas en su lugar.")
+        elif choice == "keep":
+            print(Fore.BLUE + f"The {image_type} images were left in place.")
             break
-        elif choice == "mostrar_metadata":
+        elif choice == "show_metadata":
             for img in images:
                 if img.lower().endswith('.png'):
                     metadata = get_png_metadata(img)
-                    print(Fore.YELLOW + f"\nMetadata para {img}:")
+                    print(Fore.YELLOW + f"\nMetadata for {img}:")
                     for key, value in metadata.items():
                         print(Fore.CYAN + f"{key}: {value}")
             continue
-        elif choice == "salir":
-            print(Fore.RED + "Operación cancelada.")
+        elif choice == "exit":
+            print(Fore.RED + "Operation canceled.")
             break
         else:
-            print(Fore.RED + "Opción no válida. Por favor, elige una de las opciones disponibles.")
+            print(Fore.RED + "Invalid option. Choose one of the available actions.")
 
 def main():
-    print(Fore.CYAN + Style.BRIGHT + "Bienvenido al Analizador de Imágenes")
+    print(Fore.CYAN + Style.BRIGHT + "Welcome to Image Investigator")
     while True:
-        directory = input(Fore.YELLOW + "Ingresa la ruta del directorio que deseas analizar (o 'q' para salir): ")
+        directory = input(Fore.YELLOW + "Enter the directory to inspect, or 'q' to exit: ")
         if directory.lower() == 'q':
             break
         if os.path.isdir(directory):
             corrupt_images, no_model_hash_images, with_model_hash_images = analyze_images(directory)
-            handle_images(corrupt_images, "corruptas")
-            handle_images(no_model_hash_images, "sin 'Model hash'")
-            handle_images(with_model_hash_images, "con 'Model hash'")
+            handle_images(corrupt_images, "corrupt")
+            handle_images(no_model_hash_images, "without 'Model hash'")
+            handle_images(with_model_hash_images, "with 'Model hash'")
         else:
-            print(Fore.RED + "La ruta ingresada no es un directorio válido.")
-    print(Fore.CYAN + Style.BRIGHT + "¡Gracias por usar el Analizador de Imágenes!")
+            print(Fore.RED + "The supplied path is not a valid directory.")
+    print(Fore.CYAN + Style.BRIGHT + "Thanks for using Image Investigator!")
 
 if __name__ == "__main__":
     main()

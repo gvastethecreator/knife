@@ -1,4 +1,4 @@
-"""GUI for com.knife.echo — visualiza metadata del archivo seleccionado."""
+"""GUI for com.knife.echo — inspect metadata for the selected file."""
 from __future__ import annotations
 
 import json
@@ -14,11 +14,11 @@ PLUGIN_DIR = Path(__file__).resolve().parent
 
 def analyze_file(file_path: str) -> str:
     if not file_path or not file_path.strip():
-        raise gr.Error("Selecciona un archivo primero.")
+        raise gr.Error("Select a file first.")
 
     path = Path(file_path).resolve()
     if not path.exists():
-        raise gr.Error(f"Archivo no encontrado: {path}")
+        raise gr.Error(f"File not found: {path}")
 
     payload = {
         "input": str(path),
@@ -30,13 +30,13 @@ def analyze_file(file_path: str) -> str:
 
 
 with gr.Blocks(title="Knife Echo") as demo:
-    gr.Markdown("# Knife Echo\nMuestra metadata básica del archivo seleccionado.")
+    gr.Markdown("# Knife Echo\nInspect basic metadata for the selected file.")
     file_input = gr.Textbox(
-        label="Ruta del archivo",
+        label="File path",
         value=os.environ.get("KNIFE_FILE_PATH", ""),
-        placeholder="Ruta absoluta del archivo a analizar",
+        placeholder="Absolute path of the file to inspect",
     )
-    run_button = gr.Button("Analizar", variant="primary")
+    run_button = gr.Button("Inspect", variant="primary")
     output = gr.Code(label="Metadata JSON", language="json")
     run_button.click(analyze_file, inputs=[file_input], outputs=[output])
 

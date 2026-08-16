@@ -1,6 +1,25 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  --color-knife-bg: #1f2024;
+  --color-knife-top: #242529;
+  --color-knife-sidebar: #232428;
+  --color-knife-panel: #2b2d33;
+  --color-knife-line: rgb(255 255 255 / 10%);
+  --color-knife-lineSoft: rgb(255 255 255 / 8%);
+  --color-knife-lineStrong: rgb(255 255 255 / 15%);
+  --color-knife-controlSubtle: rgb(255 255 255 / 2.5%);
+  --color-knife-control: rgb(255 255 255 / 4.5%);
+  --color-knife-controlHover: rgb(255 255 255 / 7.5%);
+  --color-knife-controlStrong: rgb(255 255 255 / 6.5%);
+  --color-knife-input: rgb(10 10 12 / 35%);
+  --color-knife-media: rgb(255 255 255 / 10%);
+  --color-sage-200: #d8f2c8;
+  --color-sage-300: #b7dd9d;
+  --color-sage-400: #8fbe6a;
+  --color-sage-500: #6ea04f;
+  --shadow-glow: 0 0 0 1px rgb(255 255 255 / 6%), 0 18px 60px rgb(0 0 0 / 32%);
+}
 
 :root {
   color-scheme: dark;

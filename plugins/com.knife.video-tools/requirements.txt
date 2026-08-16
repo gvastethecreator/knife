@@ -1,6 +1,6 @@
-colorama
-gradio
-moviepy
-opencv-python
-termcolor
-tqdm
+colorama==0.4.6
+gradio==6.22.0
+moviepy==2.2.1
+opencv-python==5.0.0.93
+termcolor==3.3.0
+tqdm==4.70.0

@@ -58,26 +58,26 @@ def interactive_flow():
     path = input("Enter the path to the directory: ")
     tag = input("Enter the tag to add: ")
     processed = add_tag_to_files(path, tag)
-    info(f"[bold green]Done[/] ({processed} archivos)")
+    info(f"[bold green]Done[/] ({processed} files)")
 
 
 def cli(args: Optional[list] = None) -> int:
-    parser = argparse.ArgumentParser(description="Añade un tag tras la primera coma en archivos .txt")
-    parser.add_argument("path", nargs="?", help="Ruta del directorio a procesar")
-    parser.add_argument("tag", nargs="?", help="Tag a insertar tras la primera coma")
-    parser.add_argument("--dry-run", action="store_true", help="No escribe cambios; solo reporta")
-    parser.add_argument("--quiet", action="store_true", help="Menos salida (solo totales)")
+    parser = argparse.ArgumentParser(description="Add a tag after the first comma in each TXT file")
+    parser.add_argument("path", nargs="?", help="Directory path to process")
+    parser.add_argument("tag", nargs="?", help="Tag to insert after the first comma")
+    parser.add_argument("--dry-run", action="store_true", help="Report changes without writing them")
+    parser.add_argument("--quiet", action="store_true", help="Minimal output; totals only")
     ns = parser.parse_args(args=args)
 
     if ns.path and ns.tag:
         if not os.path.isdir(ns.path):
-            info(f"[red]Directorio no válido:[/] {ns.path}")
+            info(f"[red]Invalid directory:[/] {ns.path}")
             return 2
         processed = add_tag_to_files(ns.path, ns.tag, dry_run=ns["dry_run"] if isinstance(ns, dict) else ns.dry_run, quiet=ns.quiet)
         if ns.quiet:
-            info(f"Procesados: {processed}")
+            info(f"Processed: {processed}")
         else:
-            info(f"[bold green]Listo[/] ({processed} archivos)")
+            info(f"[bold green]Done[/] ({processed} files)")
         return 0
 
     # Si no se pasan argumentos, mantener el comportamiento original interactivo
@@ -89,7 +89,7 @@ def main():
     try:
         sys.exit(cli())
     except KeyboardInterrupt:
-        info("[yellow]Cancelado por el usuario[/]")
+        info("[yellow]Canceled by user[/]")
 
 
 if __name__ == "__main__":

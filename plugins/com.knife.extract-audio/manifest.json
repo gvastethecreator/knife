@@ -1,9 +1,9 @@
 {
     "id": "com.knife.extract-audio",
-    "name": "Extraer Audio (FFmpeg)",
+    "name": "Extract Audio (FFmpeg)",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Extrae el audio de un archivo de video usando FFmpeg sin requerir cambios en el core de Rust.",
+    "description": "Extracts audio from a video file with FFmpeg without changing the Rust core.",
     "context_menu": {
         "target": [
             "video/mp4",
@@ -11,7 +11,7 @@
             "video/quicktime",
             "video/x-matroska"
         ],
-        "label": "🎧 Knife: Extraer Audio",
+        "label": "🎧 Knife: Extract Audio",
         "icon": null
     },
     "environment": {

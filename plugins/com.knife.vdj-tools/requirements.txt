@@ -1,4 +1,4 @@
-gradio
-send2trash
-termcolor
-tqdm
+gradio==6.22.0
+send2trash==2.1.0
+termcolor==3.3.0
+tqdm==4.70.0

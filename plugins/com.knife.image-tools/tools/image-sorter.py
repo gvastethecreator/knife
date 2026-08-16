@@ -39,26 +39,26 @@ def copy_metadata(src_image, dest_image):
     """Intenta copiar EXIF de src_image hacia dest_image (Pillow+piexif)."""
     try:
         if not os.path.exists(dest_image.filename):
-            print(f"{Fore.YELLOW}[Advertencia]{Fore.RESET} El archivo de destino no existe: {dest_image.filename}")
+            print(f"{Fore.YELLOW}[Warning]{Fore.RESET} Destination file does not exist: {dest_image.filename}")
             return
 
         exif_dict = piexif.load(src_image.info.get("exif", b""))
         if not exif_dict:
-            print(f"{Fore.YELLOW}[Advertencia]{Fore.RESET} No se encontraron metadatos EXIF en la imagen original")
+            print(f"{Fore.YELLOW}[Warning]{Fore.RESET} No EXIF metadata was found in the source image")
             return
 
         exif_bytes = piexif.dump(exif_dict)
         dest_image.save(dest_image.filename, exif=exif_bytes)
-        print(f"{Fore.GREEN}[Metadatos copiados]{Fore.RESET} Metadatos copiados exitosamente")
+        print(f"{Fore.GREEN}[Metadata copied]{Fore.RESET} Metadata copied successfully")
     except piexif.InvalidImageDataError:
-        print(f"{Fore.YELLOW}[Advertencia]{Fore.RESET} No se pudieron copiar los metadatos: Datos de imagen inválidos")
+        print(f"{Fore.YELLOW}[Warning]{Fore.RESET} Could not copy metadata: invalid image data")
     except ValueError as e:
         if "No exif attribute" in str(e):
-            print(f"{Fore.YELLOW}[Advertencia]{Fore.RESET} La imagen no tiene atributos EXIF")
+            print(f"{Fore.YELLOW}[Warning]{Fore.RESET} The image has no EXIF attributes")
         else:
-            print(f"{Fore.YELLOW}[Advertencia]{Fore.RESET} No se pudieron copiar los metadatos: {str(e)}")
+            print(f"{Fore.YELLOW}[Warning]{Fore.RESET} Could not copy metadata: {str(e)}")
     except Exception as e:
-        print(f"{Fore.YELLOW}[Advertencia]{Fore.RESET} No se pudieron copiar los metadatos: {str(e)}")
+        print(f"{Fore.YELLOW}[Warning]{Fore.RESET} Could not copy metadata: {str(e)}")
 
 def truncate_filename(filename, max_length=100):
     """Trunca el nombre del archivo si excede el máximo de caracteres permitido."""
@@ -101,7 +101,7 @@ def convert_image(file_path, output_format, dry_run: bool = False):
                 send2trash.send2trash(file_path)
             return output_path
     except Exception as e:
-        print(f"{Fore.RED}[Error]{Fore.RESET} No se pudo convertir {file_path}: {str(e)}")
+        print(f"{Fore.RED}[Error]{Fore.RESET} Could not convert {file_path}: {str(e)}")
         return file_path
 
 def get_week_of_month(date):
@@ -169,19 +169,19 @@ def organize_image(file_path, working_folder, organization_type, output_format, 
             else:
                 shutil.move(converted_file_path, destination_path)
 
-        print(f"{Fore.GREEN}[Organizado]{Fore.RESET} {file_path} movido a {destination_path}")
+        print(f"{Fore.GREEN}[Organized]{Fore.RESET} Moved {file_path} to {destination_path}")
     except Exception as e:
-        print(f"{Fore.RED}[Error]{Fore.RESET} No se pudo organizar {file_path}: {str(e)}")
+        print(f"{Fore.RED}[Error]{Fore.RESET} Could not organize {file_path}: {str(e)}")
         if not dry_run:
             shutil.move(file_path, os.path.join(backup_folder, os.path.basename(file_path)))
-            print(f"{Fore.GREEN}[Resguardado]{Fore.RESET} {file_path} movido a {backup_folder}")
+            print(f"{Fore.GREEN}[Backed up]{Fore.RESET} Moved {file_path} to {backup_folder}")
 
 def organize_images_by_date(src_folder, organization_type, output_format, rename_only, dry_run: bool = False):
     """Orquesta el recorrido y organización de todas las imágenes.
 
     Crea backup/ y muestra barra de progreso.
     """
-    print(f"{Fore.CYAN}Buscando imágenes recursivamente en {src_folder}...{Fore.RESET}")
+    print(f"{Fore.CYAN}Searching recursively for images in {src_folder}...{Fore.RESET}")
     image_files = []
     for root, dirs, files in os.walk(src_folder):
         for file in files:
@@ -190,47 +190,47 @@ def organize_images_by_date(src_folder, organization_type, output_format, rename
                 image_files.append(file_path)
 
     total_images = len(image_files)
-    print(f"{Fore.GREEN}Se encontraron {total_images} imágenes.{Fore.RESET}")
+    print(f"{Fore.GREEN}Found {total_images} images.{Fore.RESET}")
 
     # Crear carpeta de backup
     backup_path = create_folder(src_folder, "backup")
 
-    for file_path in tqdm.tqdm(image_files, desc="Organizando imágenes", unit="imagen", total=total_images):
+    for file_path in tqdm.tqdm(image_files, desc="Organizing images", unit="image", total=total_images):
         organize_image(file_path, src_folder, organization_type, output_format, backup_path, rename_only, dry_run=dry_run)
 
 def cli(args=None) -> int:
-    parser = argparse.ArgumentParser(description="Organiza imágenes por fecha con opciones de formato")
-    parser.add_argument("path", nargs="?", help="Ruta del directorio a procesar")
-    parser.add_argument("--organization", choices=['year','quarter','4-months','6-months','month','week'], help="Tipo de organización")
-    parser.add_argument("--format", choices=['jpg','png','original'], help="Formato de salida")
-    parser.add_argument("--rename-only", action="store_true", help="Sólo renombrar en carpeta raíz")
-    parser.add_argument("--dry-run", action="store_true", help="Simula sin mover/convertir")
+    parser = argparse.ArgumentParser(description="Organize images by date with output-format controls")
+    parser.add_argument("path", nargs="?", help="Directory path to process")
+    parser.add_argument("--organization", choices=['year','quarter','4-months','6-months','month','week'], help="Organization scheme")
+    parser.add_argument("--format", choices=['jpg','png','original'], help="Output format")
+    parser.add_argument("--rename-only", action="store_true", help="Rename files in the root folder without moving them")
+    parser.add_argument("--dry-run", action="store_true", help="Preview without moving or converting files")
     ns = parser.parse_args(args=args)
 
     if ns.path and ns.organization and ns.format is not None:
         if not os.path.isdir(ns.path):
-            print(f"{Fore.RED}Error: El directorio {ns.path} no existe.{Fore.RESET}")
+            print(f"{Fore.RED}Error: Directory {ns.path} does not exist.{Fore.RESET}")
             return 2
         organize_images_by_date(ns.path, ns.organization, ns.format, ns.rename_only, dry_run=ns.dry_run)
         return 0
 
     # Flujo original interactivo por defecto
-    print(f"{Fore.CYAN}--- Inicio del Script ---{Fore.RESET}")
-    working_path = input("Ingrese el path donde desea trabajar: ")
+    print(f"{Fore.CYAN}--- Script started ---{Fore.RESET}")
+    working_path = input("Enter the working directory: ")
     if not os.path.isdir(working_path):
-        print(f"{Fore.RED}Error: El directorio {working_path} no existe.{Fore.RESET}")
+        print(f"{Fore.RED}Error: Directory {working_path} does not exist.{Fore.RESET}")
         return 2
     questions = [
-        inquirer.List('organization_type', message="Seleccione el tipo de organización", choices=['year','quarter','4-months','6-months','month','week']),
-        inquirer.List('output_format', message="Seleccione el formato de salida para las imágenes", choices=['jpg','png','original']),
-        inquirer.Confirm('rename_only', message="¿Solo renombrar los archivos sin moverlos?", default=False),
+        inquirer.List('organization_type', message="Choose the organization scheme", choices=['year','quarter','4-months','6-months','month','week']),
+        inquirer.List('output_format', message="Choose the output image format", choices=['jpg','png','original']),
+        inquirer.Confirm('rename_only', message="Rename files without moving them?", default=False),
     ]
     answers = inquirer.prompt(questions)
     organization_type = answers['organization_type']
     output_format = answers['output_format']
     rename_only = answers['rename_only']
     organize_images_by_date(working_path, organization_type, output_format, rename_only)
-    print(f"{Fore.CYAN}--- Fin del Script ---{Fore.RESET}")
+    print(f"{Fore.CYAN}--- Script finished ---{Fore.RESET}")
     return 0
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ REPO_MARKERS = (
 
 
 class SynthIDPluginError(RuntimeError):
-    """Error específico del plugin SynthID."""
+    """SynthID plugin-specific error."""
 
 
 @dataclass
@@ -117,19 +117,19 @@ def ensure_reverse_synthid_repo(
     explicit_repo = str(config.get("repo_dir", "") or "").strip()
     if explicit_repo and not is_reverse_synthid_repo(repo_dir):
         raise SynthIDPluginError(
-            "La ruta configurada en 'repo_dir' no apunta a un checkout válido de reverse-SynthID. "
-            f"Esperaba encontrar {REPO_MARKERS[0]} y {REPO_MARKERS[1]} dentro de {repo_dir}."
+            "The path configured in 'repo_dir' is not a valid reverse-SynthID checkout. "
+            f"Expected to find {REPO_MARKERS[0]} and {REPO_MARKERS[1]} inside {repo_dir}."
         )
 
     if not bool(config.get("auto_download_repo", True)):
         raise SynthIDPluginError(
-            "reverse-SynthID no está disponible localmente y 'auto_download_repo' está desactivado. "
-            "Configura 'repo_dir' o activa la descarga automática desde la GUI."
+            "reverse-SynthID is not available locally and 'auto_download_repo' is disabled. "
+            "Configure 'repo_dir' or enable automatic download from the GUI."
         )
 
     repo_url = str(config.get("repo_zip_url", "") or "").strip()
     if not repo_url:
-        raise SynthIDPluginError("Falta 'repo_zip_url' en la configuración del plugin.")
+        raise SynthIDPluginError("The plugin configuration is missing 'repo_zip_url'.")
 
     vendor_dir = repo_dir.parent
     vendor_dir.mkdir(parents=True, exist_ok=True)
@@ -138,33 +138,33 @@ def ensure_reverse_synthid_repo(
     extracted_root: Path | None = None
 
     try:
-        _notify(progress, 10, "Descargando reverse-SynthID…")
+        _notify(progress, 10, "Downloading reverse-SynthID…")
         with urllib.request.urlopen(repo_url) as response, archive_path.open("wb") as target:
             shutil.copyfileobj(response, target)
 
-        _notify(progress, 18, "Extrayendo reverse-SynthID…")
+        _notify(progress, 18, "Extracting reverse-SynthID…")
         with zipfile.ZipFile(archive_path) as archive:
             archive.extractall(temp_dir)
 
         extracted_candidates = [path for path in temp_dir.iterdir() if path.is_dir() and path.name.startswith("reverse-SynthID")]
         if not extracted_candidates:
-            raise SynthIDPluginError("No se pudo localizar el contenido extraído de reverse-SynthID.")
+            raise SynthIDPluginError("Could not locate the extracted reverse-SynthID contents.")
 
         extracted_root = extracted_candidates[0]
         if repo_dir.exists():
             shutil.rmtree(repo_dir)
         shutil.copytree(extracted_root, repo_dir)
-    except Exception as error:  # pragma: no cover - depende de red/IO
-        raise SynthIDPluginError(f"No se pudo descargar reverse-SynthID: {error}") from error
+    except Exception as error:  # pragma: no cover - depends on network/IO
+        raise SynthIDPluginError(f"Could not download reverse-SynthID: {error}") from error
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
 
     if not is_reverse_synthid_repo(repo_dir):
         raise SynthIDPluginError(
-            "Se descargó reverse-SynthID, pero el checkout resultante no contiene los scripts esperados."
+            "reverse-SynthID was downloaded, but the resulting checkout does not contain the expected scripts."
         )
 
-    _notify(progress, 25, f"reverse-SynthID listo en {repo_dir}")
+    _notify(progress, 25, f"reverse-SynthID is ready at {repo_dir}")
     return repo_dir
 
 
@@ -238,7 +238,7 @@ def run_external_command(args: list[str], cwd: Path, parser: Callable[[str, str]
 def ensure_required_path(path: Path, label: str) -> Path:
     if not path.exists():
         raise SynthIDPluginError(
-            f"No se encontró {label} en {path}. Configura una ruta válida en la GUI del plugin."
+            f"Could not find {label} at {path}. Configure a valid path in the plugin GUI."
         )
     return path
 
@@ -269,7 +269,7 @@ def write_report(report_path: Path, payload: dict[str, Any]) -> None:
 
 def summarize_command(command: CommandExecution | None) -> str:
     if command is None:
-        return "No ejecutado."
+        return "Not run."
     lines = [f"$ {' '.join(command.args)}"]
     if command.stdout.strip():
         lines.append("\n[stdout]\n" + command.stdout.strip())
@@ -296,12 +296,12 @@ def run_pipeline(
 
     input_file = input_path.resolve()
     if not input_file.exists():
-        raise SynthIDPluginError(f"No existe el archivo de entrada: {input_file}")
+        raise SynthIDPluginError(f"Input file not found: {input_file}")
 
     selected_output_dir = (output_dir or Path(os.environ.get("KNIFE_OUTPUT_DIR", str(input_file.parent)))).resolve()
     selected_output_dir.mkdir(parents=True, exist_ok=True)
 
-    _notify(progress, 5, "Preparando integración SynthID…")
+    _notify(progress, 5, "Preparing SynthID integration…")
     repo_dir = ensure_reverse_synthid_repo(plugin_root, config_data, progress=progress, force_download=force_download)
 
     detect_codebook = default_detect_codebook(repo_dir, config_data)
@@ -320,8 +320,8 @@ def run_pipeline(
     warnings: list[str] = []
 
     if wants_detection:
-        ensure_required_path(detect_codebook, "el codebook del detector")
-        _notify(progress, 35, "Detectando SynthID…")
+        ensure_required_path(detect_codebook, "the detector codebook")
+        _notify(progress, 35, "Detecting SynthID…")
         detection_result = run_external_command(
             [
                 sys.executable,
@@ -336,21 +336,21 @@ def run_pipeline(
         )
         if detection_result.returncode != 0:
             raise SynthIDPluginError(
-                "La detección SynthID falló.\n\n" + summarize_command(detection_result)
+                "SynthID detection failed.\n\n" + summarize_command(detection_result)
             )
         detected_watermark = detection_result.parsed.get("watermarked")
 
     if wants_bypass:
-        ensure_required_path(bypass_codebook, "el codebook spectral de bypass")
+        ensure_required_path(bypass_codebook, "the spectral bypass codebook")
         should_skip = bool(config_data.get("skip_bypass_when_not_detected", True))
         if selected_mode == "detect_and_remove" and should_skip and detected_watermark is False:
             skipped_bypass = True
             warnings.append(
-                "Se omitió el bypass porque el detector no encontró SynthID y la configuración así lo indica."
+                "The bypass was skipped because the detector found no SynthID and the configuration requires it."
             )
-            _notify(progress, 70, "La imagen no parece SynthID; se omite el bypass por configuración.")
+            _notify(progress, 70, "The image does not appear to contain SynthID; the bypass is skipped by configuration.")
         else:
-            _notify(progress, 70, "Aplicando bypass V3…")
+            _notify(progress, 70, "Applying V3 bypass…")
             args = [
                 sys.executable,
                 str(repo_dir / "src" / "extraction" / "synthid_bypass.py"),
@@ -370,16 +370,16 @@ def run_pipeline(
             bypass_result = run_external_command(args, cwd=repo_dir, parser=parse_bypass_output)
             if bypass_result.returncode != 0:
                 raise SynthIDPluginError(
-                    "El bypass SynthID falló.\n\n" + summarize_command(bypass_result)
+                    "The SynthID bypass failed.\n\n" + summarize_command(bypass_result)
                 )
             bypass_confirmed = bypass_result.parsed.get("success")
             if bypass_confirmed is False:
                 warnings.append(
-                    "reverse-SynthID generó una imagen de salida, pero no confirmó la eliminación completa del watermark."
+                    "reverse-SynthID generated an output image but did not confirm complete watermark removal."
                 )
             elif bypass_confirmed is None:
                 warnings.append(
-                    "reverse-SynthID terminó el bypass, pero no devolvió una confirmación clara sobre la eliminación del watermark."
+                    "reverse-SynthID completed the bypass but did not clearly confirm watermark removal."
                 )
 
     report_payload = {
@@ -394,11 +394,11 @@ def run_pipeline(
         "warnings": warnings,
         "output_path": user_facing_path(output_path) if output_path.exists() else None,
         "report_path": user_facing_path(report_path),
-        "license_notice": "reverse-SynthID se integra aquí únicamente con fines de investigación/educación y uso no comercial, según la licencia del proyecto original.",
+        "license_notice": "reverse-SynthID is integrated here only for research, education, and non-commercial use under the original project's license.",
         "detection": asdict(detection_result) if detection_result else None,
         "bypass": asdict(bypass_result) if bypass_result else None,
     }
-    _notify(progress, 92, "Escribiendo reporte JSON…")
+    _notify(progress, 92, "Writing JSON report…")
     write_report(report_path, report_payload)
 
     final_output = user_facing_path(output_path) if output_path.exists() else None
@@ -416,5 +416,5 @@ def run_pipeline(
         detection=detection_result,
         bypass=bypass_result,
     )
-    _notify(progress, 100, "Pipeline SynthID completado.")
+    _notify(progress, 100, "SynthID pipeline completed.")
     return result

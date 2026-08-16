@@ -3,7 +3,7 @@
     "name": "Windows Tools",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Utilidades de Windows para registro y helpers de integración del menú contextual.",
+    "description": "Windows utilities for registration and context-menu integration.",
     "context_menu": {
         "target": [
             "application/octet-stream"

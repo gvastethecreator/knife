@@ -1,15 +1,15 @@
 {
     "title": "Knife VDJ Tools",
-    "description": "Herramientas para VirtualDJ y extracción de stems.",
+    "description": "Tools for VirtualDJ and stem extraction.",
     "tools": [
         {
             "key": "vdj-stemextraction",
             "label": "VDJ Stem Extraction",
             "script": "tools/vdj-stemextraction.py",
-            "description": "Extrae stems desde archivos .vdjstems a M4A.",
+            "description": "Extracts stems from .vdjstems files to M4A.",
             "default_args": "",
             "recommended_mode": "terminal",
-            "notes": "Asegúrate de tener ffmpeg en PATH."
+            "notes": "Make sure ffmpeg is available on PATH."
         }
     ]
 }

@@ -60,7 +60,7 @@ def resolve_device(device_preference: str) -> tuple[str, Any]:
 
     normalized = (device_preference or "auto").lower()
     if normalized == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError("Se solicitó CUDA pero no hay GPU CUDA disponible.")
+        raise RuntimeError("CUDA was requested, but no CUDA GPU is available.")
 
     if normalized == "cuda" or (normalized == "auto" and torch.cuda.is_available()):
         return "cuda", torch.bfloat16
@@ -96,14 +96,14 @@ def remove_background(
 
     source_path = Path(input_path).resolve()
     if not source_path.exists():
-        raise FileNotFoundError(f"No existe la imagen: {source_path}")
+        raise FileNotFoundError(f"Image not found: {source_path}")
 
     model_key = cfg.get("model", "bria_fibo_edit_rmbg")
     if model_key not in MODEL_SPECS:
-        raise ValueError(f"Modelo no soportado: {model_key}")
+        raise ValueError(f"Unsupported model: {model_key}")
 
     output_path = output_path_for(source_path, cfg, Path(output_dir).resolve() if output_dir else None)
-    callback(5, f"Preparando modelo {MODEL_SPECS[model_key].label}")
+    callback(5, f"Preparing model {MODEL_SPECS[model_key].label}")
 
     if model_key == "bria_fibo_edit_rmbg":
         return _run_fibo_edit_rmbg(source_path, output_path, cfg, callback)
@@ -112,7 +112,7 @@ def remove_background(
     if model_key == "ben2":
         return _run_ben2(source_path, output_path, cfg, callback)
 
-    raise ValueError(f"Backend no implementado para {model_key}")
+    raise ValueError(f"Backend not implemented for {model_key}")
 
 
 def _cache_key(model_key: str, device: str) -> tuple[str, str]:
@@ -128,7 +128,7 @@ def _run_fibo_edit_rmbg(input_path: Path, output_path: Path, config: dict[str, A
     device, dtype = resolve_device(str(config.get("device", "auto")))
     cache_key = _cache_key("bria_fibo_edit_rmbg", device)
 
-    progress(15, f"Cargando BRIA Fibo-Edit-RMBG en {device}")
+    progress(15, f"Loading BRIA Fibo-Edit-RMBG on {device}")
     if cache_key not in MODEL_CACHE:
         MODEL_CACHE[cache_key] = BriaFiboEditPipeline.from_pretrained(
             "briaai/Fibo-Edit-RMBG",
@@ -139,7 +139,7 @@ def _run_fibo_edit_rmbg(input_path: Path, output_path: Path, config: dict[str, A
     pipe = MODEL_CACHE[cache_key]
     image = Image.open(input_path).convert("RGB")
 
-    progress(60, "Generando alpha matte")
+    progress(60, "Generating alpha matte")
     with torch.no_grad():
         mask = pipe(
             image=image,
@@ -152,7 +152,7 @@ def _run_fibo_edit_rmbg(input_path: Path, output_path: Path, config: dict[str, A
     rgba = image.copy()
     rgba.putalpha(alpha)
     rgba.save(output_path, format="PNG")
-    progress(100, f"PNG generado: {output_path.name}")
+    progress(100, f"PNG generated: {output_path.name}")
     return output_path
 
 
@@ -167,7 +167,7 @@ def _run_bria_rmbg_2_0(input_path: Path, output_path: Path, config: dict[str, An
     process_res = int(config.get("process_res", 1024))
     cache_key = _cache_key("bria_rmbg_2_0", device)
 
-    progress(15, f"Cargando BRIA RMBG-2.0 en {device}")
+    progress(15, f"Loading BRIA RMBG-2.0 on {device}")
     if cache_key not in MODEL_CACHE:
         MODEL_CACHE[cache_key] = AutoModelForImageSegmentation.from_pretrained(
             "briaai/RMBG-2.0",
@@ -186,7 +186,7 @@ def _run_bria_rmbg_2_0(input_path: Path, output_path: Path, config: dict[str, An
     )
     input_tensor = transform_image(image).unsqueeze(0).to(device)
 
-    progress(60, "Calculando máscara con RMBG-2.0")
+    progress(60, "Computing mask with RMBG-2.0")
     with torch.no_grad():
         preds = model(input_tensor)[-1].sigmoid().cpu()
 
@@ -195,7 +195,7 @@ def _run_bria_rmbg_2_0(input_path: Path, output_path: Path, config: dict[str, An
     rgba = image.copy()
     rgba.putalpha(pred_pil)
     rgba.save(output_path, format="PNG")
-    progress(100, f"PNG generado: {output_path.name}")
+    progress(100, f"PNG generated: {output_path.name}")
     return output_path
 
 
@@ -207,7 +207,7 @@ def _run_ben2(input_path: Path, output_path: Path, config: dict[str, Any], progr
     device_name, _dtype = resolve_device(str(config.get("device", "auto")))
     cache_key = _cache_key("ben2", device_name)
 
-    progress(15, f"Cargando BEN2 en {device_name}")
+    progress(15, f"Loading BEN2 on {device_name}")
     if cache_key not in MODEL_CACHE:
         device = torch.device(device_name)
         MODEL_CACHE[cache_key] = BEN_Base.from_pretrained("PramaLLC/BEN2").to(device).eval()
@@ -215,11 +215,11 @@ def _run_ben2(input_path: Path, output_path: Path, config: dict[str, Any], progr
     model = MODEL_CACHE[cache_key]
     image = Image.open(input_path).convert("RGB")
 
-    progress(60, "Aplicando BEN2")
+    progress(60, "Applying BEN2")
     foreground = model.inference(
         image,
         refine_foreground=bool(config.get("refine_foreground", True)),
     )
     foreground.save(output_path, format="PNG")
-    progress(100, f"PNG generado: {output_path.name}")
+    progress(100, f"PNG generated: {output_path.name}")
     return output_path

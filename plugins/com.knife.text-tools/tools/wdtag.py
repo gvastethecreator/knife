@@ -36,13 +36,13 @@ def limpiar_nombre(nombre):
 
 def unificar_archivos_txt(path: str, dry_run: bool = False) -> tuple[int, int, str]:
     if not os.path.exists(path):
-        info("[red]❌ El directorio no existe.[/]")
+        info("[red]❌ The directory does not exist.[/]")
         return 0, 0, ""
 
     archivos_txt = [archivo for archivo in os.listdir(path) if archivo.endswith(".txt")]
 
     if not archivos_txt:
-        info("[yellow]⚠️ No hay archivos TXT en el directorio.[/]")
+        info("[yellow]⚠️ The directory contains no TXT files.[/]")
         return 0, 0, ""
 
     nombre_carpeta = os.path.basename(os.path.normpath(path))
@@ -50,9 +50,9 @@ def unificar_archivos_txt(path: str, dry_run: bool = False) -> tuple[int, int, s
     archivo_unificado = os.path.join(path, nombre_archivo_unificado)
     lineas_unicas = set()
 
-    info("[blue]🔄 Iniciando la unificación de archivos...[/]")
+    info("[blue]🔄 Starting file merge...[/]")
 
-    with tqdm(total=len(archivos_txt), desc="Unificando archivos", unit="archivo") as pbar:
+    with tqdm(total=len(archivos_txt), desc="Merging files", unit="file") as pbar:
         for archivo in archivos_txt:
             ruta_archivo = os.path.join(path, archivo)
             with open(ruta_archivo, "r", encoding="utf-8") as archivo_txt:
@@ -65,22 +65,22 @@ def unificar_archivos_txt(path: str, dry_run: bool = False) -> tuple[int, int, s
         with open(archivo_unificado, "w", encoding="utf-8") as archivo_final:
             archivo_final.write('\n'.join(lineas_unicas))
 
-    info(f"[green]✅ Archivos unificados y líneas duplicadas eliminadas con éxito en {archivo_unificado}.[/]")
-    info(f"[cyan]📄 Total de archivos procesados: {len(archivos_txt)}[/]")
-    info(f"[cyan]📄 Total de líneas únicas: {len(lineas_unicas)}[/]")
+    info(f"[green]✅ Files merged and duplicate lines removed in {archivo_unificado}.[/]")
+    info(f"[cyan]📄 Files processed: {len(archivos_txt)}[/]")
+    info(f"[cyan]📄 Unique lines: {len(lineas_unicas)}[/]")
     return len(archivos_txt), len(lineas_unicas), archivo_unificado
 
 
 def interactive_flow():
-    path_usuario = input("Por favor, ingresa la ruta del directorio: ")
+    path_usuario = input("Enter the directory path: ")
     unificar_archivos_txt(path_usuario)
 
 
 def cli(args: Optional[list] = None) -> int:
-    parser = argparse.ArgumentParser(description="Unifica múltiples .txt en uno solo")
-    parser.add_argument("path", nargs="?", help="Ruta del directorio a procesar")
-    parser.add_argument("--dry-run", action="store_true", help="No escribe archivo de salida")
-    parser.add_argument("--quiet", action="store_true", help="Salida mínima")
+    parser = argparse.ArgumentParser(description="Merge multiple TXT files into one")
+    parser.add_argument("path", nargs="?", help="Directory path to process")
+    parser.add_argument("--dry-run", action="store_true", help="Do not write the output file")
+    parser.add_argument("--quiet", action="store_true", help="Minimal output")
     ns = parser.parse_args(args=args)
 
     if ns.path:
@@ -88,7 +88,7 @@ def cli(args: Optional[list] = None) -> int:
         if ns.quiet:
             info(str(out))
         else:
-            info(f"[bold]Salida:[/] {out}")
+            info(f"[bold]Output:[/] {out}")
         return 0
 
     interactive_flow()

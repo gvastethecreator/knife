@@ -1,11 +1,11 @@
-accelerate
-ben2 @ git+https://github.com/PramaLLC/BEN2.git
-diffusers
-gradio
-huggingface_hub
-kornia
-pillow
-safetensors
-torch
-torchvision
-transformers
+accelerate==1.14.0
+ben2 @ git+https://github.com/PramaLLC/BEN2.git@2c99a5da477b5523585bfa5c893888a6e818a8f6
+diffusers==0.39.0
+gradio==6.22.0
+huggingface_hub==1.27.0
+kornia==0.8.3
+pillow==12.3.0
+safetensors==0.8.0
+torch==2.13.0
+torchvision==0.28.0
+transformers==5.14.1

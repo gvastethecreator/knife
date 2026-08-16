@@ -3,7 +3,7 @@
     "name": "Image Tools",
     "version": "0.1.0",
     "author": "Knife",
-    "description": "Suite de herramientas de imagen con GUI para conversión, investigación, renombrado y ordenación.",
+    "description": "GUI image-tool suite for conversion, inspection, renaming, and sorting.",
     "context_menu": {
         "target": [
             "image/png",

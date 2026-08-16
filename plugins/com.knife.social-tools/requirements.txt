@@ -1,2 +1,2 @@
-aiohttp
-gradio
+aiohttp==3.14.3
+gradio==6.22.0
