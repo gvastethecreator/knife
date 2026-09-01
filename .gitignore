@@ -29,3 +29,8 @@ Desktop.ini
 .env
 .env.*
 !.env.example
+
+# Generated check and debug output
+logs/
+
+.local/

@@ -1,48 +1,41 @@
-# Remover Fondo con Suite RMBG
+# Remove background with the RMBG suite
 
-Este plugin ahora funciona como una pequeña suite de remoción de fondo con varios modelos y dos modos de uso:
+This plugin is a small background-removal suite with several models and two modes:
 
-- **CLI**: sigue funcionando desde Knife o con `python main.py <imagen>`
-- **GUI**: con `python gui.py` o `launch_gui.bat`
+- CLI: from Knife or `python main.py <image>`
+- GUI: `python gui.py` or `launch_gui.bat`
 
-## Modelos soportados actualmente
+## Models
 
-- `BRIA Fibo-Edit-RMBG`
-- `BRIA RMBG-2.0`
-- `BEN2`
+- BRIA Fibo-Edit-RMBG
+- BRIA RMBG-2.0
+- BEN2
 
-La estructura quedó preparada para seguir sumando modelos inspirados en `ComfyUI-RMBG`.
+The layout can take more models inspired by ComfyUI-RMBG.
 
-## Requisitos
+## Requirements
 
-- Python disponible en el sistema.
-- Para modelos de BRIA: acceso al modelo en Hugging Face y licencia aceptada.
-- Token configurado en `d:\DEV\knife\.env` como `HF_TOKEN=...` si no tienes sesión iniciada en Hugging Face localmente.
-- Dependencias instaladas con `pip install -r requirements.txt`
+- Python on the system.
+- For BRIA models: Hugging Face access and an accepted license.
+- Set HF_TOKEN in a local ignored `.env` if you do not already have a Hugging Face login.
+- Install with `pip install -r requirements.txt`
 
-## Resultado
+## Result
 
-Al ejecutarlo sobre una imagen, crea un archivo `*_nobg.png` en el mismo directorio, usando el modelo configurado en `config.json`.
+On an image, it writes `*_nobg.png` next to the input using the model in `config.json`.
 
-## Paneles GUI
+## GUI panels
 
-La GUI local incluye dos pestañas:
+- Configuration: model, device, suffix, and backend parameters.
+- Run: pick an image, run removal, see preview and log.
 
-- **Configuración**: elige modelo, device, suffix y parámetros por backend.
-- **Ejecución GUI**: selecciona una imagen, ejecuta la remoción y ves preview + log.
+## Important files
 
-## Archivos importantes
+- config.json: persistent plugin settings
+- gui.py: local Gradio panel
+- rmbg_service.py: shared CLI/GUI logic
+- model_catalog.py: supported models
 
-- `config.json`: configuración persistente del plugin
-- `gui.py`: panel visual local con Gradio
-- `rmbg_service.py`: lógica compartida entre CLI y GUI
-- `model_catalog.py`: catálogo de modelos soportados
+## License note
 
-## Nota de licencia
-
-Según las cards de los modelos:
-
-- Los modelos BRIA (`Fibo-Edit-RMBG`, `RMBG-2.0`) están disponibles para uso no comercial bajo la licencia indicada por BRIA AI.
-- `BEN2` usa su propia licencia/distribución y dependencia externa.
-
-Revisa siempre la licencia específica del modelo seleccionado antes de distribuirlo o usarlo comercialmente.
+BRIA models (Fibo-Edit-RMBG, RMBG-2.0) are available for non-commercial use under the BRIA AI license. BEN2 has its own license and external dependency. Check the selected model license before distribution or commercial use.

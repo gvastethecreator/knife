@@ -1,47 +1,37 @@
-# Herramientas de Imagen 🖼️
+# Image tools
 
-Scripts para procesamiento, análisis y organización de imágenes.
+Scripts for image processing, analysis, and organization.
 
-## Scripts incluidos
+## Scripts
 
-### `heic-converter.py`
+### heic-converter.py
 
-Convierte recursivamente archivos HEIC a JPG.
+Converts HEIC files to JPG recursively.
 
-- **Entrada**: Ruta de directorio
-- **Salida**: Archivos JPG junto a los HEIC originales
-- **Dependencias**: `pillow`
+- Input: directory path
+- Output: JPG files next to the original HEIC files
+- Dependencies: pillow
 
-### `image-investigator.py`
+### image-investigator.py
 
-Analiza imágenes detectando archivos corruptos y clasificando PNG por metadata.
+Finds corrupt images and classifies PNG files by metadata.
 
-- **Funciones**: Detectar corrupción, buscar "Model hash", mover/papelera/mostrar metadata
-- **Entrada**: Directorio con imágenes
-- **Dependencias**: `pillow`, `pypng`, `send2trash`, `tqdm`, `colorama`, `prompt_toolkit`
+- Detect corruption, search Model hash, move/trash/show metadata
+- Input: image directory
+- Dependencies: pillow, pypng, send2trash, tqdm, colorama, prompt_toolkit
 
-### `image-renamer.py`
+### image-renamer.py
 
-Renombra masivamente imágenes usando metadata EXIF/PNG.
+Bulk-renames images from EXIF/PNG metadata.
 
-- **Formato**: `YYYY-MM-DD Carpeta #### - Prompt [Modelo].ext`
-- **Entrada**: Directorio con imágenes
-- **Dependencias**: `pillow`, `colorama`, `termcolor`
+- Format: YYYY-MM-DD Folder #### - Prompt [Model].ext
+- Input: image directory
+- Dependencies: pillow, colorama, termcolor
 
-### `image-sorter.py`
+### image-sorter.py
 
-Organiza imágenes por fecha en diferentes granularidades temporales.
+Organizes images by date at several granularities.
 
-- **Opciones**: Año, trimestre, 4/6 meses, mes, semana
-- **Conversión**: JPG/PNG/original con preservación EXIF
-- **Dependencias**: `pillow`, `piexif`, `colorama`, `tqdm`, `send2trash`, `inquirer`
-
-## Uso rápido
-
-```bash
-# Instalar dependencias
-pip install pillow pypng send2trash tqdm colorama prompt_toolkit inquirer piexif
-
-# Ejecutar cualquier script
-python image-tools/script_name.py
-```
+- Options: year, quarter, 4/6 months, month, week
+- Conversion: JPG/PNG/original with EXIF preserved
+- Dependencies: pillow, piexif, colorama, tqdm, send2trash, inquirer

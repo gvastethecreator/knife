@@ -1,44 +1,31 @@
-# Knife Hub
+﻿# Knife Hub
 
-Aplicación principal de Knife construida con Tauri 2, React 19, TypeScript 7, Vite 8 y Tailwind CSS 4.
+Main Knife app. Tauri 2, React 19, TypeScript, Vite, and Tailwind CSS 4.
 
-## Responsabilidades
+## What it does
 
-- Mostrar y filtrar el catálogo de plugins instalado.
-- Activar o retirar acciones del menú contextual de Windows.
-- Ejecutar una herramienta contra una ruta local.
-- Instalar o desinstalar plugins.
-- Mostrar actividad real de la sesión, diagnósticos y preferencias.
-- Recibir progreso de `knife-cli` en la ventana overlay.
+- Show and filter the installed plugin catalog.
+- Add or remove Windows context-menu actions.
+- Run a tool against a local path.
+- Install or uninstall plugins.
+- Show session activity, diagnostics, and preferences.
+- Receive knife-cli progress in the overlay window.
 
-## Estructura
+## Commands
 
-- `src/App.tsx`: composición del Hub y coordinación de estado.
-- `src/domain/`: clasificación de catálogo y proyección de actividad.
-- `src/components/`: controles compartidos pequeños.
-- `src/views/`: vistas secundarias cargadas de forma diferida.
-- `src/lib/api.ts`: adaptador Tauri y fallback explícito de navegador.
-- `src-tauri/`: comandos Rust, ventana principal y overlay.
+Run from the repository root:
 
-## Comandos
+- hub:dev
+- hub:typecheck
+- hub:build
+- Tauri dev and build from the hub package
 
-Ejecuta desde la raíz del repositorio:
+The dev server uses 127.0.0.1:3000. Production output is hub/dist/.
 
-```powershell
-pnpm install --frozen-lockfile
-pnpm run hub:dev
-pnpm run hub:typecheck
-pnpm run hub:build
-pnpm --dir hub run tauri dev
-pnpm --dir hub run tauri build
-```
+## Run modes
 
-El servidor de desarrollo usa `127.0.0.1:3000`. El build de producción se emite en `hub/dist/`.
+- Tauri: real register, plugins, notifications, and progress.
+- Browser: frontend QA. Mutations are simulated for the session and marked as preview.
+- Overlay: query window=overlay is a browser preview. Tauri uses the window labeled overlay.
 
-## Modos de ejecución
-
-- **Tauri:** aplica registro, plugins, notificaciones y progreso reales.
-- **Navegador:** permite QA del frontend. Las mutaciones son simuladas durante la sesión y el texto las marca como preview.
-- **Overlay:** `?window=overlay` ofrece una previsualización de navegador; Tauri usa la ventana con label `overlay`.
-
-El historial inicia vacío y sólo muestra resultados de ejecuciones ocurridas o reportadas por el plugin. Las operaciones de configuración siguen visibles en `Runs`, pero no se presentan como archivos procesados.
+History starts empty and only shows runs that happened or that a plugin reported. Settings operations stay visible in Runs, but they are not shown as processed files.

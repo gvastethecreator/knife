@@ -1,48 +1,27 @@
-# Herramientas VirtualDJ 🎧
+# VirtualDJ tools
 
-Scripts específicos para gestión de archivos y datos de VirtualDJ.
+Scripts for VirtualDJ files and data.
 
-## Scripts incluidos
+## Scripts
 
-### `vdj-backup.py`
+### vdj-backup.py
 
-Backup interactivo de carpetas VirtualDJ con fecha.
+Interactive dated backup of VirtualDJ folders.
 
-- **Carpetas**: `VirtualDJ` y `VDJ-BLADE`
-- **Formato**: `CARPETA BACKUP YYYY-MM-DD`
-- **Características**: Confirmación interactiva, barra de progreso
-- **Dependencias**: `shutil`, `tqdm`, `termcolor`
+- Folders: VirtualDJ and VDJ-BLADE
+- Format: FOLDER BACKUP YYYY-MM-DD
 
-### `vdj-stemextraction.py`
+### vdj-stemextraction.py
 
-Extrae stems (canales de audio) de archivos .vdjstems a M4A.
+Extracts stems from .vdjstems files to M4A.
 
-- **Entrada**: Directorio con archivos .vdjstems
-- **Salida**: M4A en subcarpeta `extracted/` (VOCAL, HITHAT, Bass, instruments, Kick)
-- **Requiere**: `ffmpeg` en PATH
-- **Dependencias**: `send2trash`, `termcolor`, `subprocess`
+- Output: extracted/ (VOCAL, HITHAT, Bass, instruments, Kick)
+- Needs ffmpeg on PATH
 
-### `vdj-transfer.py`
+### vdj-transfer.py
 
-Sincroniza archivos entre dos instalaciones de VirtualDJ.
+Syncs files between two VirtualDJ installs.
 
-- **Direcciones**: A→B o B→A (configurables)
-- **Exclusiones**: `license.dat`, `.stignore`, `Desktop.ini`, `.stfolder`, `Cache\Covers`
-- **Proceso**: Ejecuta backup previo, luego sincronización
-- **Dependencias**: `shutil`, `tqdm`, `termcolor`
-
-## Rutas típicas de VirtualDJ
-
-- `D:\Documents\VirtualDJ` (configuración y biblioteca)
-- `D:\VDJ-BLADE` (carpeta de música/samples)
-
-## Uso rápido
-
-```bash
-# Instalar dependencias
-pip install send2trash tqdm termcolor
-
-# Asegurar ffmpeg en PATH para stemextraction
-# Ejecutar scripts
-python vdj-tools/script_name.py
-```
+- Directions: A to B or B to A
+- Excludes license.dat, .stignore, Desktop.ini, .stfolder, Cache\Covers
+- Runs a backup first, then sync

@@ -9,13 +9,13 @@
   <a href="https://github.com/gvastethecreator/knife/actions/workflows/ci.yml"><img alt="CI status" src="https://shieldcn.dev/github/ci/gvastethecreator/knife.svg?workflow=ci&branch=main&variant=secondary&size=xs" /></a>
   <a href="https://gvastethecreator.github.io/knife/"><img alt="Project site" src="https://shieldcn.dev/badge/site-pages-087f86.svg?logo=githubpages&variant=branded&size=xs" /></a>
   <a href="https://nodejs.org/"><img alt="Node.js 22.12 or newer" src="https://shieldcn.dev/badge/Node.js-22.12%2B-339933.svg?logo=nodedotjs&variant=branded&size=xs" /></a>
-  <a href="https://pnpm.io/"><img alt="pnpm 11.20" src="https://shieldcn.dev/badge/pnpm-11.20-f69220.svg?logo=pnpm&variant=branded&size=xs" /></a>
+  <a href="https://pnpm.io/"><img alt="pnpm 12" src="https://shieldcn.dev/badge/pnpm-12-f69220.svg?logo=pnpm&variant=branded&size=xs" /></a>
   <a href="https://github.com/gvastethecreator/knife/stargazers"><img alt="GitHub stars" src="https://shieldcn.dev/github/stars/gvastethecreator/knife.svg?variant=secondary&size=xs" /></a>
 </p>
 
 Knife runs local file workflows from Windows Explorer without opening a heavyweight application. Knife Hub discovers, configures, tests, and diagnoses tools; `knife-cli` validates and runs each plugin in its isolated environment.
 
-[Project site](https://gvastethecreator.github.io/knife/) · [Source and issues](https://github.com/gvastethecreator/knife) · [Code map](docs/codemap/codemap.html)
+[Project site](https://gvastethecreator.github.io/knife/) · [Source and issues](https://github.com/gvastethecreator/knife)
 
 ## Product tour
 
@@ -34,13 +34,13 @@ These captures use Knife Hub's browser preview. Native-only actions are clearly 
 - `crates/knife-cli/` contains the Rust runner used by the Hub and Explorer context menu.
 - `plugins/` contains 13 plugins and 21 catalog tools covered by contract validation.
 - `native-hub/` is an experimental Native SDK 0.9.0 shell. It does not replace the Tauri backend yet.
-- pnpm 11 owns the workspace. Knife does not depend on Bun APIs or a Bun runtime.
+- Use Corepack with the packageManager field in package.json. Knife does not depend on Bun APIs or a Bun runtime.
 - The user-facing Hub, plugin GUIs, catalog copy, prompts, progress messages, and errors are English-only.
 
 ## Requirements
 
 - Node.js 22.12 or newer.
-- pnpm 11.20.0 or newer, preferably through Corepack.
+- pnpm 12.0 or newer, preferably through Corepack.
 - Stable Rust with the Windows MSVC target.
 - Visual Studio 2022 Build Tools or Community with C++ and the Windows SDK.
 - Python for plugins that create a dedicated virtual environment.
@@ -109,19 +109,15 @@ pnpm run native:build
 pnpm run native:package
 ```
 
-The Windows production package is written to `native-hub/zig-out/package/knife-hub-0.1.0-windows-ReleaseFast/` and uses the GUI subsystem. See [the Native SDK notes](docs/native/README.md) for bridge scope and limitations.
+The Windows production package is written to `native-hub/zig-out/package/knife-hub-0.1.0-windows-ReleaseFast/` and uses the GUI subsystem. See [native-hub/README.md](native-hub/README.md) for setup and current limits.
 
-## Documentation
+## Docs
 
-- [System architecture](arquitectura.md)
-- [Plugin contracts](plugins.md)
-- [Plugin organization](plugins/README.md)
-- [Dependency and update policy](docs/DEPENDENCIES.md)
-- [Maintenance review](docs/maintenance/maintenance-review-2026-08-08.md)
-- [Architecture review](docs/architecture/architecture-review-2026-08-08.md)
-- [Performance review](docs/performance/performance-review-2026-08-08.md)
-- [User-experience review](docs/ux/user-experience-review-2026-08-08.md)
-- [Quality review](docs/quality/quality-review-2026-08-08.md)
+- [Plugins](plugins/README.md)
+- [Hub](hub/README.md)
+- [Native shell](native-hub/README.md)
+- [Scripts](scripts/README.md)
+
 
 ## Support development
 
@@ -129,3 +125,4 @@ The Windows production package is written to `native-hub/zig-out/package/knife-h
   <a href="https://github.com/sponsors/gvastethecreator/"><img src="https://shieldcn.dev/badge/%E2%9D%A4-sponsor%20this%20project-red.svg?animate=pulse" alt="Sponsor this project" /></a>
   <a href="https://ko-fi.com/gvaste"><img src="https://shieldcn.dev/badge/Ko--fi-support%20development-ff5e5b.svg?logo=kofi&variant=branded" alt="Support development on Ko-fi" /></a>
 </p>
+

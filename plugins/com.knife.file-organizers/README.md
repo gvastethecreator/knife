@@ -1,44 +1,29 @@
-# Organizadores de Archivos 📁
+# File organizers
 
-Scripts para renombrar, organizar y clasificar archivos y directorios.
+Scripts to rename, organize, and classify files and directories.
 
-## Scripts incluidos
+## Scripts
 
-### `organizer-RenameDirectories.py`
+### organizer-RenameDirectories.py
 
-Capitaliza la primera letra de cada palabra en nombres de subdirectorios.
+Capitalizes the first letter of each word in subdirectory names.
 
-- **Ejemplo**: "mi carpeta ejemplo" → "Mi Carpeta Ejemplo"
-- **Entrada**: Ruta de directorio
-- **Salida**: Reporte de carpetas renombradas
+- Example: "mi carpeta ejemplo" -> "Mi Carpeta Ejemplo"
+- Input: directory path
+- Output: renamed-folder report
 
-### `organizer-RenameFiles.py`
+### organizer-RenameFiles.py
 
-Renombra archivos capitalizando palabras (excepto la primera).
+Renames files by capitalizing words (except the first).
 
-- **Lógica**: Mantiene extensión, evita colisiones con sufijos numéricos
-- **Entrada**: Ruta de carpeta
-- **Salida**: `renamed_files.txt` con reporte
+- Keeps the extension and avoids collisions with numeric suffixes
+- Input: folder path
+- Output: renamed_files.txt report
 
-### `organizer-SearchSort.py`
+### organizer-SearchSort.py
 
-Busca archivos por palabra clave y los mueve a subcarpetas.
+Finds files by keyword and moves them into subfolders.
 
-- **Modo**: Interactivo, búsquedas múltiples hasta input vacío
-- **Entrada**: Directorio + palabras clave
-- **Salida**: Subcarpetas con nombres en Title Case
-
-## Uso rápido
-
-```bash
-# No requiere dependencias adicionales (solo estándar de Python)
-
-# Ejecutar cualquier script
-python file-organizers/script_name.py
-```
-
-## Casos de uso típicos
-
-- Organizar downloads por categorías
-- Normalizar nombres de carpetas de proyectos
-- Clasificar archivos multimedia por tags
+- Interactive. Multiple searches until empty input
+- Input: directory plus keywords
+- Output: Title Case subfolders

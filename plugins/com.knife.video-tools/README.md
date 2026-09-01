@@ -1,50 +1,30 @@
-# Herramientas de Video 🎬
+# Video tools
 
-Scripts para procesamiento, análisis y organización de videos MP4.
+Scripts to process, analyze, and organize MP4 files.
 
-## Scripts incluidos
+## Scripts
 
-### `media-extractframe.py`
+### media-extractframe.py
 
-Extrae 4 frames aleatorios de cada video MP4/GIF.
+Extracts 4 random frames from each MP4/GIF.
 
-- **Entrada**: Carpeta con videos
-- **Salida**: PNG en subcarpeta `extract/`
-- **Dependencias**: `opencv-python`, `tqdm`, `termcolor`
+- Output: PNG files in extract/
 
-### `mp4-aspect-ratio-organizer.py`
+### mp4-aspect-ratio-organizer.py
 
-Organiza videos en carpetas según aspect ratio.
+Sorts videos into folders by aspect ratio.
 
-- **Categorías**: 16:9 (≥1.78), 1:1 (≥1.05), Vertical (<1.05)
-- **Entrada**: Directorio con MP4
-- **Dependencias**: `moviepy`, `colorama`
+- Categories: 16:9 (>=1.78), 1:1 (>=1.05), Vertical (<1.05)
 
-### `mp4-bw-organizer.py`
+### mp4-bw-organizer.py
 
-Analiza videos y añade tags [bn] o [color] al nombre del archivo.
+Adds [bn] or [color] tags by a grayscale heuristic.
 
-- **Heurística**: Colores únicos en escala de grises ≤ tolerancia = B/N
-- **Entrada**: Directorio + tolerancia numérica
-- **Dependencias**: `opencv-python`, `moviepy`, `colorama`
+### mp4-loops30-processor.py
 
-### `mp4-loops30-processor.py`
+Builds loops and removes audio.
 
-Procesa videos creando loops y removiendo audio.
-
-- **Reglas**:
-  - <30s: repetir hasta ~30s
-  - 30-60s: duplicar
-  - ≥60s: sin cambios
-- **Salida**: Carpeta `processed/`, errores en `processed/with errors/`
-- **Dependencias**: `moviepy`
-
-## Uso rápido
-
-```bash
-# Instalar dependencias
-python -m pip install -r requirements.txt
-
-# Ejecutar cualquier script
-python tools/script_name.py
-```
+- <30s: repeat to about 30s
+- 30-60s: duplicate
+- >=60s: unchanged
+- Output: processed/, errors in processed/with errors/

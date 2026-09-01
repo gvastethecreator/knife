@@ -1,8 +1,8 @@
-# Windows Tools 🪟
+# Windows tools
 
-Plugin utilitario para tareas de integración Windows de Knife.
+Utility plugin for Knife Windows integration.
 
-## Herramientas incluidas
+## Tools
 
-- registrar entrada de menú contextual
-- eliminar entrada de menú contextual
+- register a context-menu entry
+- remove a context-menu entry

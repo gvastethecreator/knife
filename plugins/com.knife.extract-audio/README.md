@@ -1,11 +1,11 @@
-# Extraer Audio (FFmpeg)
+# Extract Audio (FFmpeg)
 
-Plugin de ejemplo para validar que `knife-cli` puede ejecutar plugins agnósticos al lenguaje usando herramientas del sistema.
+Example plugin that proves knife-cli can run language-agnostic plugins with system tools.
 
-## Requisitos
+## Requirements
 
-- `ffmpeg` disponible en `PATH`
+- ffmpeg on PATH
 
-## Salida
+## Output
 
-Genera un archivo `*.mp3` en el mismo directorio del video de entrada.
+Writes an `*.mp3` next to the input video.

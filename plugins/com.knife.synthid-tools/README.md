@@ -1,51 +1,49 @@
-# SynthID Tools para Knife
+# SynthID tools for Knife
 
-Este plugin añade una integración local con [`reverse-SynthID`](https://github.com/aloshdenny/reverse-SynthID) para poder:
+Local integration with reverse-SynthID to:
 
-- **detectar** si una imagen parece contener watermark SynthID,
-- **removerlo** usando el bypass V3 del proyecto upstream,
-- generar un **reporte JSON** con el detalle de lo que ocurrió.
+- detect whether an image appears to contain a SynthID watermark
+- remove it with the upstream V3 bypass
+- write a JSON report of what happened
 
-## Cómo se usa
+## How to run
 
-- **Desde Knife / menú contextual**: ejecuta `python main.py <imagen>` a través del `manifest.json`.
-- **Desde GUI**: `python gui.py` o `launch_gui.bat`.
+- From Knife / the context menu: `python main.py <image>` through manifest.json
+- From the GUI: `python gui.py` or launch_gui.bat
 
-La primera vez, si `auto_download_repo` está activado, el plugin intenta descargar un ZIP del repo upstream dentro de `vendor/reverse-SynthID`.
+On first run, if auto_download_repo is on, the plugin tries to download an upstream ZIP into vendor/reverse-SynthID.
 
-## Archivos importantes
+## Important files
 
-- `main.py`: entrada CLI para el overlay de Knife.
-- `gui.py`: panel local para configurar rutas y lanzar detección/bypass.
-- `synthid_service.py`: lógica compartida de descarga, ejecución y reportes.
-- `config.json`: configuración persistente.
+- main.py: CLI entry for the Knife overlay
+- gui.py: local panel for paths and detect/bypass
+- synthid_service.py: shared download, run, and report logic
+- config.json: persistent settings
 
-## Requisitos
+## Requirements
 
-- Python disponible en el sistema.
-- Dependencias instaladas con `pip install -r requirements.txt`.
-- Acceso al repo upstream o a Internet si quieres usar la descarga automática.
-- Codebooks válidos:
-  - detector: `artifacts/codebook/robust_codebook.pkl`
-  - bypass: `artifacts/spectral_codebook_v3.npz`
+- Python on the system
+- `pip install -r requirements.txt`
+- Upstream repo or network if you want automatic download
+- Valid codebooks:
+  - detector: artifacts/codebook/robust_codebook.pkl
+  - bypass: artifacts/spectral_codebook_v3.npz
 
-Si esos artefactos no existen en tu checkout de `reverse-SynthID`, puedes apuntar a rutas manuales desde la GUI.
+## Outputs
 
-## Salidas
+Next to the input, depending on mode:
 
-En el directorio del archivo de entrada se crean, según el modo:
+- *_desynthid.<ext>: image from bypass V3
+- *_synthid_report.json: report with stdout/stderr, basic parse, and pipeline metadata
 
-- `*_desynthid.<ext>`: imagen procesada por bypass V3.
-- `*_synthid_report.json`: reporte con stdout/stderr, parseo básico y metadata del pipeline.
+## Modes
 
-## Modos disponibles
+- detect_only
+- remove_only
+- detect_and_remove
 
-- `detect_only`
-- `remove_only`
-- `detect_and_remove`
+Default is detect_and_remove. The plugin skips bypass if the detector says there is no SynthID.
 
-Por defecto el plugin usa `detect_and_remove` y **omite el bypass** si el detector concluye que no hay SynthID.
+## Legal note
 
-## Nota legal importante
-
-El proyecto upstream `reverse-SynthID` declara una licencia de uso **solo para investigación/educación y no comercial**. Este plugin conserva esa restricción de uso y no debería emplearse para engañar sistemas de procedencia o para tergiversar contenido generado por IA.
+The upstream reverse-SynthID project is research/education and non-commercial. This plugin keeps that limit. Do not use it to fool provenance systems or to misrepresent AI-generated content.

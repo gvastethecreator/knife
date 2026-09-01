@@ -1,40 +1,20 @@
-# Knife Hub Native Shell
+﻿# Knife Hub Native shell
 
-Shell paralelo de Native SDK 0.8.1 para cargar el frontend React existente con WebView2. Este target valida una posible migración de shell; Tauri sigue siendo la aplicación principal porque el puente Native todavía no ofrece paridad funcional.
+Parallel Native SDK 0.9.0 shell that loads the existing React frontend with WebView2. This target checks a possible shell move. Tauri stays the main app because the Native bridge does not have functional parity yet.
 
-## Preparación
+## Setup
 
-Desde la raíz:
+From the root: frozen lockfile install, then native:setup, native:doctor, and native:check.
 
-```powershell
-pnpm install --frozen-lockfile
-pnpm run native:setup
-pnpm run native:doctor
-pnpm run native:check
-```
+native:setup keeps Native SDK in node_modules/ and Zig 0.16.0 in .tools/zig/0.16.0/.
 
-`native:setup` conserva Native SDK en `node_modules/` y Zig 0.16.0 en `.tools/zig/0.16.0/`.
+## Local development and release
 
-## Desarrollo y release local
+- native:dev opens the frontend on 127.0.0.1:3000.
+- native:build writes a ReleaseFast executable to native-hub/zig-out/bin/.
+- native:package cleans generated output first, rebuilds ReleaseFast, uses the Windows GUI subsystem, and writes native-hub/zig-out/package/knife-hub-0.1.0-windows-ReleaseFast/ without leftover assets.
+- scripts/sync-native-hub-assets.ps1 builds hub/ and copies hub/dist/ to native-hub/web/dist/.
 
-```powershell
-pnpm run native:dev
-pnpm run native:build
-pnpm run native:package
-```
+## Limit
 
-- `native:dev` abre el frontend servido por pnpm en `127.0.0.1:3000`.
-- `native:build` genera un ejecutable `ReleaseFast` en `native-hub/zig-out/bin/`.
-- `native:package` limpia primero su salida generada, recompila en `ReleaseFast`, usa el subsistema GUI de Windows y genera `native-hub/zig-out/package/knife-hub-0.1.0-windows-ReleaseFast/` sin assets de builds anteriores.
-- `scripts/sync-native-hub-assets.ps1` construye `hub/` y copia `hub/dist/` a `native-hub/web/dist/`.
-
-## Diseño
-
-- `app.zon` declara la ventana, el origen local y el motor WebView2.
-- `build.zig` enlaza WebView2, Direct2D, DirectWrite y el renderer GPU exigido por Native SDK 0.8.1.
-- `WebView2Loader.dll` se instala junto al ejecutable y se incluye en el paquete.
-- `../hub/` continúa siendo la única fuente del frontend.
-
-## Límite operativo
-
-El shell muestra el frontend, pero aún no implementa el puente completo hacia instalación, registro, ejecución, GUI de plugins, notificaciones y overlay. No se debe retirar Tauri hasta cerrar esa paridad con pruebas de runtime.
+The shell shows the frontend. It does not yet implement the full bridge to install, register, run, plugin GUIs, notifications, and overlay. Do not retire Tauri until that parity has runtime tests.

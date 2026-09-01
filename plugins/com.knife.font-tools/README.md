@@ -1,12 +1,12 @@
-# Font Tools 🔤
+# Font Tools
 
-Plugin para organización de tipografías y generación de índice con fases guiadas.
+Plugin for font organization and guided index generation.
 
-## Herramienta incluida
+## Tool
 
-- `organize_fonts_index.py`
+- organize_fonts_index.py
 
-## Notas
+## Notes
 
-- Puede ejecutarse por GUI desde `launch_gui.bat`
-- Para el pipeline guiado original, usa modo terminal o pasa argumentos como `--src "{{input_path}}" --dst "D:\\salida"`
+- Launch the GUI from launch_gui.bat
+- For the original guided pipeline, use the terminal or pass `--src "{{input_path}}"` and a destination

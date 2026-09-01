@@ -1,7 +1,7 @@
-# GitHub Tools 🐙
+# GitHub Tools
 
-Plugin para utilidades relacionadas con GitHub.
+Plugin for GitHub utilities.
 
-## Herramienta incluida
+## Tool
 
-- `clone-this.py`: clona repositorios de una organización o usuario con paralelismo.
+- clone-this.py: clones repositories for an organization or user in parallel.
