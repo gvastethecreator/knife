@@ -22,6 +22,6 @@
     "native:package": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/native-hub.ps1 Package"
   },
   "devDependencies": {
-    "@native-sdk/cli": "0.9.0"
+    "@native-sdk/cli": "0.11.1"
   }
 }
