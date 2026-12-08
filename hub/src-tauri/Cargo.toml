@@ -19,6 +19,6 @@ tauri = { version = "2.11", features = [] }
 tauri-plugin-notification = "2.3"
 thiserror = "2"
 walkdir = "2.5"
-zip = "8.6"
+zip = "9.9"
 tempfile = "3.27"
 knife-cli = { path = "../../crates/knife-cli" }
